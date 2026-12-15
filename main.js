@@ -1,0 +1,935 @@
+(()=>{'use strict';
+
+const logoArt="<svg aria-hidden=\"true\" focusable=\"false\" xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 76 64\" fill=\"none\">\n<circle cx=\"47.65\" cy=\"14.1\" r=\"9\" fill=\"#d4794b\"/>\n<g fill=\"#234e48\">\n<path d=\"M6.2 34.5C10.4 33.3 14.7 30.2 18.1 26c2.8-3.4 4.6-3.7 7.2-1.1l4.8 4.8c2.1 2.1 3.2 1.6 6.3-.7l5.8-4.3C48 21 49 26.3 54 27.1c5.4 1 6 3.3 14.9 7C60.7 34.2 48 35.3 38 42 29.8 36.5 15.4 34.5 6.2 34.5Z\"/>\n<path d=\"M6.1 38.6q19.3.6 31.8 8.6Q51 39.1 70 38.4l-1.2 6.4Q50 45.5 38 53q-12-7.5-30.6-8.2Z\"/>\n<path d=\"M2.9 48.1C15.7 48 27.3 51.8 38 57c13.9-6.6 23.6-8.5 35.3-9.1L71 52c-11.9 1-23.4 3.3-33 8.5-9.3-5.3-22.5-8-32.6-8.3Z\"/>\n<path d=\"M19.5 26.9 21 14.6l5.3-.1 1.4 13.4-8.2-1Z\"/>\n<path d=\"m19.1 11.2 4.4-4.4 4.8 4.4zm1.6.8h1.5v2.9h-1.5zm4.4 0h1.5v2.9h-1.5z\"/>\n<path d=\"M31.4 16.1q3-1.2 4.9.3 1.3-2 3.9-1.7-2.3.9-3.6 3.4-2.5-1.6-5.2-2Z\"/>\n</g><path d=\"M23.9 17.5v3.1\" stroke=\"#faf8f1\" stroke-width=\"1.3\" stroke-linecap=\"round\"/>\n</svg>\n";function imageURL(name){return "assets/"+name+".webp"}
+// 只在联系方式获确认后填写。WhatsApp 使用含国家码的数字。两个值留空时不提供任何发送入口。
+const settings = {
+  version: '1.0',
+  email: '',
+  whatsapp: '',
+  // 简体中文、英语、马来语。英文拼写是汉语拼音，仅供辨读。
+  languages: {zh: '简体中文', en: 'English', ms: 'Bahasa Melayu'},
+  date: '2026-12-15'
+};
+const sources = {
+  rules: ['Study in Japan', 'https://www.studyinjapan.go.jp/en/faq/before/'],
+  local: ['Study in Japan Malaysia', 'https://www.studyinjapan.org.my/study-in-japan/student-guide-faqs/'],
+  degree: ['Study in Japan', 'https://www.studyinjapan.go.jp/en/planning/learn-about-schools/universities/'],
+  eju: ['JASSO · EJU 2027', 'https://www.jasso.go.jp/en/ryugaku/eju/about/eju_guide/2027.html'],
+  before: ['JASSO', 'https://www.jasso.go.jp/en/ryugaku/eju/about/prearrival_admission.html'],
+  beforelist: ['JASSO', 'https://www.jasso.go.jp/en/ryugaku/eju/examinee/prearrival/uni_national.html'],
+  wasedaEn: ['Waseda University', 'https://www.waseda.jp/inst/admission/en/undergraduate/english/'],
+  wasedaHub: ['Waseda University', 'https://www.waseda.jp/inst/admission/undergraduate/system/international/'],
+  waseda: ['Waseda University', 'https://www.waseda.jp/inst/admission/assets/uploads/2026/02/01_2027_gaikokugakusei_nyushiyoukou.pdf#page=5'],
+  wasedaComm: ['Waseda · Commerce (2026+)', 'https://www.waseda.jp/fcom/soc/assets/uploads/2024/12/4c24200d7ca0be247227e6cce259dfd1.pdf'],
+  ritsu: ['Ritsumeikan University', 'https://admission.ritsumei.ac.jp/admission/international/schedule.html'],
+  apuHub: ['APU', 'https://apu-admissions.jp/en/downloads/'],
+  apu: ['APU · 2027', 'https://s3-ap-northeast-1.amazonaws.com/apumate-doc/international/ApplicationHandbook_UG_ENG_27_5_revised_linked%20%281%29.pdf#page=4']
+};
+
+/* Public copy in Chinese, English and Bahasa Melayu, in the same order throughout. */
+function language(lang) {
+  const t=(zh,en,ms)=>lang==='zh'?zh:lang==='ms'?ms:en;
+  const title=t('望屿承学｜马来西亚赴日升学私塾','Wangyu Chengxue (望屿承学) | Study in Japan from Malaysia','Wangyu Chengxue (望屿承学) | Dari Malaysia ke universiti di Jepun');
+  return {t,title,
+    desc:t('望屿承学为马来西亚学生提供日本本科升学辅导。了解英语授课项目申请、日语与 EJU 线上直播课、选校和面试准备。','Online classes and application guidance for students in Malaysia planning an undergraduate degree in Japan. Explore English-taught programmes, Japanese and EJU preparation.','Kelas dalam talian dan bimbingan permohonan untuk pelajar di Malaysia yang ingin melanjutkan pengajian ijazah sarjana muda di Jepun.'),
+    menu:t('菜单','Menu','Menu'), close:t('关闭','Close','Tutup'),
+    language:t('选择语言','Language','Bahasa'),
+    home:t('回到首页','Home','Utama'), top:t('回到顶部','Back to top','Kembali ke atas'),
+    skip:t('跳到正文','Skip to content','Langkau ke kandungan'),
+    nav:[['about',t('关于私塾','About us','Tentang kami')],['routes',t('升学路线','Pathways','Laluan')],['courses',t('课程介绍','Courses','Kursus')],['guide',t('报考指南','Admissions','Kemasukan')],['faq',t('常见问题','FAQ','Soalan lazim')]],
+    talk:t('升学咨询','Enquire','Pertanyaan'),
+    intro:t('马来西亚赴日升学私塾','Japan study prep','Persediaan ke Jepun'),
+    heroName:t('望屿承学画册','Our illustrated introduction','Pengenalan bergambar'),
+    prev:t('上一幅','Previous illustration','Ilustrasi sebelumnya'), next:t('下一幅','Next illustration','Ilustrasi seterusnya'),
+    find:t('探索升学路线','Find my pathway','Cari laluan saya'),
+    courseLink:t('了解课程','View courses','Lihat kursus'),
+    slides:[
+      {a:t('从马来西亚，','From Malaysia','Dari Malaysia'),b:t('走进日本大学。','to university in Japan.','ke universiti di Jepun.'),
+      blurb:t('想用英语还是日语读大学？\\n在家上直播课，和老师一起选校、备考、申请。','Join live online classes to prepare for a degree taught in English or Japanese.','Ikuti kelas langsung dari rumah. Bersedia untuk pengajian dalam bahasa Inggeris atau Jepun.'),
+      action:'plan', secondary:'#courses',
+      alt:t('背着书包的学生望向海湾对岸的校园，一列绿色电车驶过海边。','A student looks across the bay towards a campus as a green train passes.','Seorang pelajar memandang ke arah kampus di seberang teluk semasa kereta api hijau melintas.')},
+      {a:t('放学回家，','Your classroom,','Belajar dari rumah,'),b:t('就能跟老师上课。','right here at home.','bersama guru anda.'),
+      blurb:t('在槟城的书桌前，听老师讲日语。\\n一起练留考题，把错题一道道弄懂。','Study Japanese and work through EJU questions with a teacher, live from your own desk in Malaysia.','Belajar bahasa Jepun dan bincangkan soalan EJU bersama guru secara langsung, dari meja belajar anda di Malaysia.'),
+      action:'#courses',secondary:'#about',
+      alt:t('槟城街屋的窗边，一名学生坐在电脑前上直播课。','A student joins an online lesson beside an open window in Penang.','Pelajar di Pulau Pinang mengikuti kelas dalam talian di tepi tingkap.')},
+      {a:t('想读的专业，','Your chosen course.','Bidang pilihan,'),b:t('要去哪里考？','Where’s the exam?','di mana ujiannya?'),
+      blurb:t('即使同一所大学，面试地点也可能不同。\\n翻开招生简章，看哪些考试能在本地完成。','Even within one university, interview locations can vary. See which steps you can take without leaving Malaysia.','Dalam universiti yang sama pun, lokasi temu duga boleh berbeza. Semak langkah yang boleh dibuat dari Malaysia.'),
+      action:'#guide',secondary:'plan',
+      alt:t('秋日的日本校园里，学生穿过银杏树走向红砖钟楼。','Students walk beneath golden ginkgo trees towards a brick clock tower.','Pelajar berjalan di bawah pokok ginkgo ke menara jam bata merah.')},
+    ],
+    shortcuts:[
+      [t('英语授课项目','English-taught degrees','Ijazah dalam bahasa Inggeris'),t('选校、文书与面试','Programmes, essays and interviews','Pilihan program, esei dan temu duga'),'#course-english'],
+      [t('日语与 EJU','Japanese & EJU','Bahasa Jepun & EJU'),t('日语基础与文理科备考','Language and subject preparation','Bahasa dan persediaan subjek'),'#course-japanese'],
+      [t('在马来西亚报考','Applying from Malaysia','Mohon dari Malaysia'),t('本地考点与线上选拔','Local exams and online selection','Ujian tempatan dan pemilihan dalam talian'),'#guide']
+    ],
+    aboutTitle:t('一间跨海的升学私塾','A small school across the sea','Bimbingan merentasi lautan'),
+    about:[
+      t('在日本，学生放学后去补习、准备升学的地方，叫作「塾」。望屿承学把这间课室搬到线上，让马来西亚的同学在家就能跟着老师准备日本本科升学。','In Japan, a juku is a place students go after school to study with a tutor. At Wangyu Chengxue (望屿承学), our classroom is online, so you can prepare for a degree in Japan while living in Malaysia.','Di Jepun, juku ialah pusat tuisyen tempat pelajar belajar selepas waktu sekolah. Di Wangyu Chengxue (望屿承学), kelas kami dijalankan dalam talian supaya anda boleh bersedia untuk pengajian di Jepun dari Malaysia.'),
+      t('第一次和你聊，我们会先问三个问题。你现在读什么课程？想在大学学什么？希望哪些考试能留在马来西亚完成？有了这些答案，再一起翻开大学的招生简章。','We start with three questions. What are you studying now? What would you like to study next? Which exams would you prefer to take in Malaysia? Then we open the university’s admissions guide together.','Kami mulakan dengan tiga soalan. Apakah kelayakan yang anda sedang usahakan? Apakah bidang pilihan anda? Ujian mana yang anda mahu duduki di Malaysia? Kemudian kita semak panduan kemasukan universiti bersama-sama.')
+    ],
+    noteAlt:t('摊开的速写本里，一页是南洋街屋，一页是日本大学。','Sketches of a Malaysian shophouse and a Japanese university on facing pages.','Lakaran rumah kedai di Malaysia dan universiti di Jepun pada dua halaman buku lakaran.'),
+    profileLink:t('认识 Panda 老师','Meet Panda, our academic director','Kenali Cikgu Panda'),
+    profileTitle:t('Panda 老师','Panda','Cikgu Panda'),
+    profileRole:t('教务总监','Academic Director','Pengarah Akademik'),
+    profileAlt:t('戴圆眼镜的熊猫老师手持铅笔，桌上放着翻开的笔记本。','Our illustrated panda tutor with round glasses, a pencil and a notebook.','Ilustrasi cikgu panda berkaca mata bulat, dengan pensel dan buku catatan.'),
+    profile:[
+      t('2010 年赴日，从语言学校起步，毕业于早稻田大学理工科。2011 年起在日本私塾从事升学教育，曾分别负责文科、理科和艺术方向的教学工作。','Panda moved to Japan in 2010, started at a language school and graduated in science and engineering from Waseda University. In Japanese preparatory education since 2011, Panda has led teaching in the humanities, sciences and arts.','Cikgu Panda ke Jepun pada 2010, bermula di sekolah bahasa dan kemudian bergraduat dalam bidang sains dan kejuruteraan di Universiti Waseda. Sejak 2011, beliau terlibat dalam pendidikan persediaan di Jepun dan pernah mengetuai pengajaran kemanusiaan, sains dan seni.'),
+      t('在望屿承学，Panda 老师负责课程设计、教师安排和升学规划。带领团队查阅了 151 所日本大学的留学生招生资料，逐项整理授课语言、选拔方式与考试地点。','At Wangyu Chengxue, Panda oversees course design, teaching staff and university planning. The team has reviewed international admissions information from 151 Japanese universities, comparing teaching languages, selection methods and exam locations.','Di Wangyu Chengxue, Cikgu Panda menyelia reka bentuk kursus, tenaga pengajar dan perancangan pengajian. Pasukan beliau telah meneliti maklumat kemasukan pelajar antarabangsa di 151 universiti Jepun, termasuk bahasa pengantar, kaedah pemilihan dan lokasi ujian.'),
+    ],
+    routesTitle:t('英语还是日语，怎么选？','English or Japanese?','Bahasa Inggeris atau bahasa Jepun?'),
+    routeIntro:t('先看心仪的专业用什么语言上课，再看这所大学怎么选学生。','Start with the language of your chosen degree. Then check how that programme selects its students.','Semak bahasa pengantar bidang pilihan anda dahulu, kemudian lihat cara program itu memilih pelajar.'),
+    routeHead:[t('适合谁','Starting point','Titik permulaan'),t('准备什么','What to prepare','Persediaan'),t('怎么考','Selection','Pemilihan')],
+    paths:[
+     {title:t('英语授课路线','Degree taught in English','Pengajian dalam bahasa Inggeris'),
+      sub:t('英语申请','In English','Bahasa Inggeris'),
+      body:[
+       t('希望用英语读本科，想先找到开设目标专业的英语项目。','You want to study in English and find a programme that offers your subject.','Anda mahu mengikuti ijazah dalam bahasa Inggeris dan mencari program yang menawarkan bidang pilihan anda.'),
+       t('先核对学历与科目要求，再按项目准备成绩单、英语成绩、申请文书或推荐信。','Check qualifications and subject requirements first. You may need transcripts, an English test, essays or references.','Semak kelayakan dan prasyarat subjek. Anda mungkin perlu menyediakan transkrip, keputusan ujian bahasa Inggeris, esei atau surat sokongan.'),
+       t('有的项目审查材料后会安排面试。是否需要标准化考试或到场应试，要按项目确认。','Some programmes interview shortlisted applicants. Check whether you need standardised tests or an in-person assessment.','Sesetengah program menemu duga calon yang disenarai pendek. Semak sama ada ujian piawai atau penilaian bersemuka diperlukan.')
+      ],to:'#course-english',cta:t('看英语项目辅导','Explore application support','Lihat bimbingan permohonan')},
+     {title:t('日语授课路线','Degree taught in Japanese','Pengajian dalam bahasa Jepun'),
+      sub:t('日语留考','In Japanese','Bahasa Jepun'),
+      body:[
+       t('希望用日语上大学，愿意同时准备学术日语和专业所需的基础科目。','You want to study in Japanese and build both academic Japanese and the foundations of your subject.','Anda ingin belajar dalam bahasa Jepun dan mengukuhkan penguasaan bahasa akademik serta subjek asas.'),
+       t('按学部要求选择日本留学考试（EJU）的日语、数学、综合科目或理科，另查英语要求。','Check which EJU subjects your faculty requires, from Japanese and mathematics to science or Japan and the World. Look for English requirements too.','Semak subjek EJU yang diperlukan oleh fakulti seperti bahasa Jepun, matematik, sains atau Japan and the World. Semak juga syarat bahasa Inggeris.'),
+       t('大学可能结合考试成绩与申请材料选拔，也可能另设笔试、小论文或面试。','Universities may assess exam results and documents, or add a written test, an essay or an interview.','Universiti mungkin menilai keputusan ujian dan dokumen, atau turut mengadakan ujian bertulis, esei atau temu duga.')
+      ],to:'#course-eju',cta:t('看日语与留考课程','Explore Japanese and EJU','Lihat kelas bahasa Jepun dan EJU')}
+    ],
+    academic:t('制作升学准备单','Make my checklist','Sediakan senarai saya'),
+    planHint:t('读独中、国中或国际学校，从哪里开始？','Where should I start with my school background?','Di manakah patut saya bermula berdasarkan latar pendidikan saya?'),
+    ...classes(t),...journal(t),...plannerCopy(t)
+  };
+}
+
+function classes(t){
+  return {
+    courseTitle:t('和老师一起，怎么学？','Inside a lesson','Belajar bersama guru'),
+    courseIntro:t('你在马来西亚，老师在屏幕另一端。直播课上，我们按你想读的专业和目前的进度，一起读简章、做练习、改错题。','Join live online lessons from Malaysia. Your course choices and practice tasks depend on your target faculty and current stage.','Ikuti kelas langsung dalam talian dari Malaysia. Pilihan kursus dan latihan bergantung pada fakulti sasaran dan tahap persediaan anda.'),
+    try:t('试做一道课堂练习','Try a class exercise','Cuba satu latihan'),
+    show:t('看老师怎么讲','See the explanation','Lihat penerangan guru'),
+    lesson:t('课堂练习','Class exercise','Latihan kelas'),
+    beforeLesson:t('适合','For','Untuk'),inLesson:t('课堂内容','In class','Dalam kelas'),
+    courseStages:t('查看学习安排示例','See a sample study plan','Lihat contoh rancangan belajar'),
+    stepsHead:t('从选校到面试','From your shortlist to the interview','Daripada pemilihan universiti hingga temu duga'),
+    stageNote:t('以下为学习安排示例。实际上课日期和每周课时，按学生进度和目标项目另行确认。','This is a sample sequence. Lesson dates and weekly hours are confirmed separately for your plans and level.','Ini contoh susunan pembelajaran. Tarikh dan jumlah jam kelas mingguan akan disahkan mengikut tahap dan program pilihan anda.'),
+    stages:[
+      [t('确定方向','Choose a direction','Tentukan hala tuju'), t('写下感兴趣的两个专业，比较课程内容。核对学历、授课语言和考试地点，做出第一份选校表。','List two subjects that interest you and compare their syllabuses. Check qualifications, teaching language and exam location for your first shortlist.','Senaraikan dua bidang yang anda minati dan bandingkan sukatan pelajaran. Semak kelayakan, bahasa pengantar dan tempat ujian bagi senarai awal anda.')],
+      [t('排好备考次序','Prioritise your preparation','Susun keutamaan'),t('从申请截止日往前排。英语路线先看成绩寄送和文书要求，日语路线先查 EJU 科目、场次及日语基础。','Work back from application deadlines. For English, start with score reporting and essay requirements. For Japanese, check EJU subjects, accepted sessions and your language level.','Kira mundur daripada tarikh tutup. Untuk laluan bahasa Inggeris, semak penghantaran keputusan dan esei. Untuk laluan bahasa Jepun, semak subjek, sesi EJU dan tahap bahasa anda.')],
+      [t('用自己的经历回答追问','Make your story consistent','Selaraskan dokumen dan jawapan'),t('按校方清单逐项检查材料。若有面试，用申请中写过的真实经历练习追问，再确认线上设备或赴日行程。','Check each document against the university list. If there is an interview, practise follow-up questions on the experiences in your application. Check your equipment or travel arrangements.','Semak setiap dokumen berdasarkan senarai universiti. Jika ada temu duga, latih jawapan susulan tentang pengalaman dalam permohonan. Sediakan peralatan atau rancangan perjalanan.')]
+    ],
+    courses:[
+      {id:'english',name:t('英语授课项目申请','English-taught applications','Permohonan ijazah dalam bahasa Inggeris'),
+      who:t('想用英语读日本本科的同学。','Students looking for a degree taught in English.','Pelajar yang ingin mengikuti ijazah dalam bahasa Inggeris.'),
+      body:t('对照专业课程表筛选项目，把申请材料和截止日期排成清单。用自己的学习经历写出选专业的理由，再练习面试追问。','Compare degree modules, track required documents and deadlines, and explain your choice of subject through your own experiences. Practise interview follow-ups.','Bandingkan kandungan program, senaraikan dokumen dan tarikh tutup. Gunakan pengalaman sendiri untuk menjelaskan pilihan bidang dan berlatih menjawab soalan susulan.'),
+      question:t('文书里写着「我想读环境科学，因为我关心大海」。下一句怎样写，才能让老师看懂你的兴趣？','Your essay says “I want to study environmental science because I care about the sea.” What could you write next to make that interest specific?','Esei anda berbunyi “Saya mahu belajar sains alam sekitar kerana saya sayang akan laut.” Bagaimana anda boleh menerangkan minat itu dengan lebih khusus?'),
+      answer:t('从你亲自观察过的现象写起。在哪里看到了什么？你做过什么记录？还有哪个问题想在大学继续研究？如果还没做过调查，就把它写成想探究的问题。','Start with something you actually observed. Where was it? What did you record? Which question would you pursue at university? If you haven’t investigated it yet, describe the question you want to explore.','Mulakan dengan sesuatu yang benar-benar anda perhatikan. Di mana? Apa yang anda catat? Apakah soalan yang ingin anda kaji di universiti? Jika belum membuat kajian, nyatakan perkara yang ingin diterokai.')},
+      {id:'japanese',name:t('基础日语与留考日语','Japanese from basics to EJU','Asas bahasa Jepun hingga EJU'),
+      who:t('刚开始学日语，或准备从日常会话转向学术阅读的同学。','Beginners and learners moving from conversation to academic reading.','Pelajar baharu dan mereka yang beralih daripada perbualan harian kepada bacaan akademik.'),
+      body:t('从词汇和句型读懂短句，再练习 EJU 阅读、听力、听读解和记述。课堂上一起找转折、辨认作者的观点。','Build vocabulary and sentence patterns, then work on EJU reading, listening, listening with visuals, and writing. Learn how to spot a shift in an author’s argument.','Kuasai kosa kata dan pola ayat, kemudian berlatih membaca, mendengar, mentafsir bahan visual sambil mendengar dan menulis untuk EJU. Kenal pasti perubahan hujah penulis.'),
+      question:t('「この町は小さい。しかし、図書館は三つもある。」作者更想让你注意小镇的大小，还是图书馆的数量？','「この町は小さい。しかし、図書館は三つもある。」Is the writer drawing attention to the size of the town or the number of libraries?','「この町は小さい。しかし、図書館は三つもある。」Adakah penulis menekankan saiz bandar atau bilangan perpustakaan?'),
+      answer:t('重点在图书馆的数量。「しかし」引出转折，「三つも」带有「竟然有三座」的语气。先抓到这两个信号，再读长文章会更容易。','The number of libraries. 「しかし」 signals a contrast, and 「三つも」 conveys surprise that there are as many as three. These cues help with longer passages too.','Bilangan perpustakaan. 「しかし」 menunjukkan pertentangan, manakala 「三つも」 menyampaikan rasa hairan kerana terdapat sebanyak tiga perpustakaan. Petunjuk begini juga membantu dalam petikan panjang.')},
+      {id:'eju',name:t('EJU 文科与理科','EJU subject preparation','Subjek EJU'),
+      who:t('需要提交日本留学考试成绩的同学。','Students who need EJU results.','Pelajar yang perlu mengemukakan keputusan EJU.'),
+      body:t('文科侧重综合科目与数学，理科侧重数学和物理、化学、生物中的指定组合。先核对学部要求，再安排专题练习和错题讲解。','Humanities preparation focuses on Japan and the World and maths. Science routes combine maths with the required choices of physics, chemistry and biology. Check your faculty before choosing practice topics.','Laluan kemanusiaan menumpukan Japan and the World serta matematik. Laluan sains merangkumi matematik dan gabungan fizik, kimia atau biologi yang ditetapkan. Semak syarat fakulti sebelum memilih latihan.'),
+      question:t('一位同学想申请两所大学的理工科。一所要求物理和化学，另一所要求物理，再从化学和生物中选一门。想保留两种选择，理科怎么选？','One course requires physics and chemistry. Another requires physics plus chemistry or biology. Which two science subjects keep both options open?','Satu program memerlukan fizik dan kimia. Satu lagi memerlukan fizik serta sama ada kimia atau biologi. Dua subjek manakah yang memenuhi kedua-dua syarat?'),
+      answer:t('物理和化学。把每所大学的必选科目先圈出来，再看哪些组合同时适用。这里的两所学校是练习情境，报考时还要另查数学课程、作答语言与有效场次。','Physics and chemistry. Mark each compulsory subject before comparing the combinations. These are hypothetical examples. In a real application, check the maths course, test language and accepted sessions too.','Fizik dan kimia. Tandakan subjek wajib dahulu sebelum membandingkan kombinasi. Ini hanya contoh latihan. Semak juga kursus matematik, bahasa ujian dan sesi yang diterima.')},
+      {id:'interview',name:t('校内考与面试','University tests and interviews','Ujian universiti dan temu duga'),
+      who:t('已选定目标学部，需要准备大学单独选拔的同学。','Students who have shortlisted a faculty with its own assessment.','Pelajar yang menyasarkan fakulti dengan penilaian tersendiri.'),
+      body:t('按目标学部的选拔形式，练习小论文、志望理由和面试。对照申请材料逐段追问，练习把自己的想法说清楚。','Prepare for the faculty’s actual tasks, from a short essay to a statement of purpose or interview. Practise explaining what you wrote, in your own words.','Berlatih untuk tugasan fakulti seperti esei pendek, pernyataan tujuan dan temu duga. Terangkan isi permohonan menggunakan kata-kata sendiri.'),
+      question:t('面试官问「同样是经营学，为什么选择本校？」你准备先谈大学排名，还是一门具体的课？','The interviewer asks “Why study business here?” Would you start with the university’s ranking or a specific module?','Penemu duga bertanya “Mengapa belajar perniagaan di sini?” Adakah anda akan bermula dengan kedudukan universiti atau satu kursus tertentu?'),
+      answer:t('先谈一门你查过的课。说清它研究什么、和你的一个真实问题有什么关系、你希望用什么方法继续学习。这样就能接住「为什么偏偏是这门课」的追问。','Start with a module you’ve looked up. Explain what it covers, how that relates to a real question you have, and how you want to study it. That also prepares you for “Why this module?”','Mulakan dengan kursus yang telah anda semak. Terangkan kandungannya, kaitannya dengan persoalan sebenar anda dan cara anda ingin mendalaminya. Anda juga bersedia untuk soalan “Mengapa kursus ini?”')}
+    ]
+  }
+}
+
+function journal(t){
+  return {
+    guideTitle:t('报考前，先弄清这三件事','Three checks before you apply','Tiga semakan sebelum memohon'),
+    checked:t('资料核对日 · 2026 年 12 月 15 日','Checked 15 December 2026','Disemak pada 15 Disember 2026'),
+    localRule:t('申请前，请按大学、学部和入学年度核对最新招生简章。','These examples show how to read a guide. Check the current rules for your university, faculty and intake before you apply.','Contoh ini menunjukkan cara membaca panduan. Semak syarat rasmi universiti, fakulti dan sesi kemasukan sebelum memohon.'),
+    articles:[
+      {
+        title:t('我的学历能申请吗？','Can I apply with my qualification?','Adakah kelayakan saya diterima?'),
+        sub:t('独中统考、SPM、IGCSE 与大学预科','UEC, SPM, IGCSE and pre-university study','UEC, SPM, IGCSE dan prauniversiti'),
+        head:t('先把从小学到毕业的课程列出来。','Start with your full school history.','Senaraikan riwayat persekolahan anda.'),
+        intro:t('日本本科通常要求完成 12 年正规学校教育，另有认可资格和例外。校方会看你读过的完整课程、毕业情况和各项证明。','A Japanese undergraduate degree usually requires 12 years of formal schooling. Other recognised qualifications and exceptions exist. Universities check your complete school record and graduation documents.','Untuk kemasukan ijazah sarjana muda di Jepun, lazimnya anda perlu menamatkan 12 tahun persekolahan formal. Kelayakan lain dan pengecualian juga wujud. Universiti akan menyemak riwayat persekolahan dan bukti tamat pengajian anda.'),
+        rows:[
+          [t('独中高中统考 UEC','Senior UEC','UEC Menengah Atas'),t('把高中毕业或预计毕业证明、校内成绩和统考成绩分开列出。确认大学是否另有指定科目或寄送要求。','List your school-leaving or expected graduation certificate, transcripts and UEC results separately. Check required subjects and how each document must be sent.','Asingkan sijil tamat sekolah atau surat jangkaan tamat pengajian, transkrip dan keputusan UEC. Semak subjek wajib serta cara penyerahan dokumen.')],
+          ['SPM / IGCSE / O-Level',t('若目前只有这一阶段的成绩，先确认总学年和后续课程。学年不足时，应向目标大学核实可接受的升学资格或指定预备教育课程。','If this is your highest qualification, check total years of schooling and any planned further study. Ask the university which additional qualifications or designated preparatory courses it accepts.','Jika ini kelayakan tertinggi anda, semak jumlah tahun persekolahan dan rancangan pengajian seterusnya. Tanya universiti tentang kelayakan tambahan atau kursus persediaan yang diiktiraf.')],
+          ['STPM / A-Level / IB',t('逐个项目核对科目、成绩要求、预估分是否可用，以及正式成绩的最迟提交日。','Check subject combinations, grades, acceptance of predicted scores and the deadline for final results for each programme.','Semak gabungan subjek, gred, penerimaan keputusan ramalan dan tarikh akhir keputusan rasmi untuk setiap program.')],
+          ['Foundation / Diploma',t('准备颁发机构、学制、课程说明和成绩单。请目标大学确认认定方式与可申请的入学年级。','Prepare the awarding institution, duration, syllabus and transcript. Ask the university how it assesses your course and what year of entry is possible.','Sediakan nama institusi penganugerah, tempoh, sukatan kursus dan transkrip. Tanya universiti cara kelayakan itu dinilai serta tahun kemasukan yang dibenarkan.')]
+        ],
+        links:[['rules',t('日本留学官方问答 · 第 20 题','Study in Japan · Q20','Study in Japan · Soalan 20')],['local',t('马来西亚留日升学问答','Qualifications in Malaysia','Kelayakan di Malaysia')]]
+      },
+      {
+        title:t('在吉隆坡能考 EJU 吗？','Can I take the EJU in Kuala Lumpur?','Bolehkah saya menduduki EJU di Kuala Lumpur?'),
+        sub:t('2027 年报名与考试日期','2027 registration and exam dates','Tarikh pendaftaran dan ujian 2027'),
+        head:t('可以。吉隆坡列在 2027 年海外考点中。','Yes. Kuala Lumpur is listed for 2027.','Ya. Kuala Lumpur tersenarai untuk 2027.'),
+        intro:t('EJU 是日本留学考试。先查大学接受哪一场成绩、要求哪些科目、用什么语言答题，再按马来西亚考区的通知报名。','The EJU is the Examination for Japanese University Admission for International Students. Check which sessions, subjects and exam languages your faculty accepts before following the local registration instructions.','EJU ialah peperiksaan kemasukan universiti Jepun untuk pelajar antarabangsa. Semak sesi, mata pelajaran dan bahasa ujian yang diterima oleh fakulti sebelum mendaftar mengikut arahan tempatan.'),
+        rows:[
+          [t('第一场 · 6 月 20 日','First sitting · 20 June','Sesi pertama · 20 Jun'), t('海外报名期为 2027 年 2 月 15 日至 3 月 11 日。考试在 6 月 20 日（星期日）举行。','Registration outside Japan runs from 15 February to 11 March 2027. The exam is on Sunday, 20 June.','Pendaftaran di luar Jepun dibuka dari 15 Februari hingga 11 Mac 2027. Ujian berlangsung pada Ahad, 20 Jun.')],
+          [t('第二场 · 11 月 14 日','Second sitting · 14 November','Sesi kedua · 14 November'),t('海外报名期为 2027 年 7 月 12 日至 8 月 5 日。考试在 11 月 14 日（星期日）举行。','Registration outside Japan runs from 12 July to 5 August 2027. The exam is on Sunday, 14 November.','Pendaftaran di luar Jepun dibuka dari 12 Julai hingga 5 Ogos 2027. Ujian berlangsung pada Ahad, 14 November.')],
+          [t('报名前再查一次','One last check','Semakan akhir'),t('理科在物理、化学、生物中按要求选两科。综合科目和理科不可同时报考。具体试场、收件方式和截止时间，请查当地当次通知。','For science, choose the required two of physics, chemistry and biology. Science and Japan and the World cannot be taken together. Check the local venue, submission method and closing time.','Untuk sains, pilih dua subjek yang diperlukan daripada fizik, kimia dan biologi. Sains dan Japan and the World tidak boleh diambil serentak. Semak tempat ujian, cara pendaftaran dan waktu tutup tempatan.')]
+        ],
+        links:[['eju',t('JASSO · 2027 年实施简章','JASSO · 2027 examination guidelines','JASSO · Panduan peperiksaan 2027')]]
+      },
+      {
+        title:t('一定要飞去日本考试吗？','Will I need to fly to Japan for an exam?','Perlukah saya ke Jepun untuk ujian?'),
+        sub:t('从三所大学的简章看选拔方式','Selection methods at three universities','Kaedah pemilihan di tiga universiti'),
+        head:t('同一所大学，答案也可能不同。','Even two faculties can have different answers.','Jawapannya boleh berbeza mengikut fakulti.'),
+        intro:t('大学授课语言、EJU 考点和校方面试地点是三个不同的问题。下面用 2027 年度简章做比较，只说明选拔方式，不代表当前仍可报名，也不代表合作或录取实绩。','Teaching language, the EJU venue and the university’s interview location are separate questions. These 2027 examples illustrate selection methods only. They do not imply open applications, partnerships or past admissions.','Bahasa pengantar, tempat EJU dan lokasi temu duga universiti ialah tiga perkara berbeza. Contoh 2027 ini hanya menerangkan kaedah pemilihan. Contoh ini tidak menunjukkan permohonan masih dibuka, kerjasama rasmi atau rekod kemasukan.'),
+        rows:[
+          [t('立命馆大学 · 经营学部','Ritsumeikan · Business Administration','Ritsumeikan · Pentadbiran Perniagaan'),t('外国留学生入试按 EJU 成绩与申请材料综合选拔，经营学部不设第二轮选拔。','The international admissions route assesses EJU results and application documents in a single stage for this college.','Bagi laluan kemasukan pelajar antarabangsa ini, keputusan EJU dan dokumen permohonan dinilai dalam satu peringkat sahaja.'),'ritsu'],
+          [t('早稻田大学 · 商学部','Waseda · Commerce','Waseda · Perdagangan'),t('外国学生入试先审查材料，需参加面试的申请人通过线上面试。','Under the international student entrance route, documents are screened first. Interviews, where required, are held online.','Bagi laluan pelajar antarabangsa, dokumen disemak dahulu. Calon yang perlu ditemu duga akan menjalani temu duga dalam talian.'),'wasedaComm'],
+          [t('早稻田大学 · 基干理工学部','Waseda · Fundamental Science and Engineering','Waseda · Sains dan Kejuruteraan Asas'),t('同一年度外国学生入试，通过第一轮的考生须到西早稻田校区参加现场面试。此例不适用于英语授课项目的独立申请。','In the same international student entrance route, first-stage qualifiers attend an in-person interview at the Nishi-Waseda campus. The separate English-based application has its own rules.','Bagi laluan yang sama, calon yang lulus peringkat pertama menghadiri temu duga bersemuka di kampus Nishi-Waseda. Permohonan program dalam bahasa Inggeris mempunyai peraturan tersendiri.'),'waseda'],
+          [t('立命馆亚洲太平洋大学 · APU','Ritsumeikan Asia Pacific University · APU','Universiti Ritsumeikan Asia Pasifik · APU'),t('国际申请手册要求在截止日前完成网上申请与录制面试。申请前还需核对适用的申请类别、材料和其他要求。','The international handbook requires both the online application and a recorded interview by the deadline. Check your applicant category, documents and any additional requirements.','Buku panduan antarabangsa menetapkan permohonan dalam talian dan rakaman temu duga mesti disiapkan sebelum tarikh tutup. Semak kategori, dokumen dan syarat tambahan anda.'),'apu']
+        ],
+        links:[['wasedaHub',t('早稻田大学 · 入试简章入口','Waseda · Admissions guides','Waseda · Panduan kemasukan')],['apuHub',t('APU · 下载招生简章','APU · Download handbooks','APU · Muat turun panduan')],['before',t('JASSO · 赴日前取得录取','JASSO · Pre-arrival admission','JASSO · Kemasukan sebelum tiba di Jepun')]]
+      }
+    ],
+    guideCTA:t('阅读报考笔记','Read the guide','Baca panduan'),
+    official:t('查看原文','Source','Sumber'),
+    moreSource:t('查阅来源','Read the sources','Rujukan'),
+    nextArticle:t('下一篇','Next guide','Seterusnya'),
+    faqTitle:t('同学与家长常问','Questions from families','Soalan pelajar dan ibu bapa'),
+    faq:[
+      [t('日语零基础，能开始准备日本留学吗？','Can I start if I don’t speak Japanese?','Bolehkah saya bermula jika belum tahu bahasa Jepun?'),t('可以先查英语授课的本科项目。有些项目申请时不要求日语，但要核对英语成绩和学术要求。如果希望用日语上大学，可以从基础日语开始，同时了解目标学部需要的留考科目。','Start by looking at English-taught degrees. Some programmes do not require Japanese for admission, but check English and academic requirements. If you prefer a Japanese-taught degree, begin with the language and check your faculty’s EJU subjects.','Semak program ijazah dalam bahasa Inggeris dahulu. Ada program yang tidak memerlukan bahasa Jepun semasa permohonan. Semak syarat akademik dan bahasa Inggeris. Untuk program dalam bahasa Jepun, mulakan dengan asas bahasa dan semak subjek EJU yang diperlukan.'),'wasedaEn'],
+      [t('只有 SPM 或 IGCSE，可以直接申请吗？','Can I apply directly with SPM or IGCSE alone?','Bolehkah saya memohon terus dengan SPM atau IGCSE sahaja?'),t('先核对完整学年与毕业资格。日本大学本科一般以 12 年正规学校教育为基准，也有其他认定方式。若年限不足，要向目标大学确认可接受的后续课程。私塾补习课不能代替正式学历。','Check your school history and graduation status. A common requirement is 12 years of formal education, with other recognised pathways. If you fall short, ask your target university what additional study it accepts. Tutoring does not replace a formal qualification.','Semak tempoh persekolahan dan kelayakan tamat pengajian. Kebiasaannya 12 tahun persekolahan formal diperlukan, tetapi terdapat laluan lain yang diiktiraf. Jika belum mencukupi, tanya universiti tentang pengajian tambahan yang diterima. Tuisyen tidak menggantikan kelayakan rasmi.'),0],
+      [t('可以留在马来西亚完成全部考试吗？','Can I complete the whole selection process in Malaysia?','Bolehkah semua proses pemilihan dibuat dari Malaysia?'),t('部分项目可以。要分开确认外部考试、大学笔试和面试三项。即使 EJU 在吉隆坡举行，目标学部仍可能要求本人赴日参加校内考。','For some programmes, yes. Check external exams, university tests and interviews separately. Taking the EJU in Kuala Lumpur does not rule out an on-campus exam in Japan.','Bagi sesetengah program, boleh. Semak peperiksaan luar, ujian universiti dan temu duga secara berasingan. Walaupun anda menduduki EJU di Kuala Lumpur, fakulti mungkin memerlukan ujian di kampus di Jepun.'),2],
+      [t('需要先去日本读语言学校吗？','Must I attend a language school in Japan first?','Perlukah saya ke sekolah bahasa di Jepun dahulu?'),t('不一定。先确认学历、语言水平和选拔方式。符合目标项目要求时，可以考虑从马来西亚申请。有语言学习或补足学历的需要时，再分别查普通日语课程和获认可的预备教育课程。','Not always. Check academic eligibility, language requirements and selection methods first. You may be able to apply from Malaysia. If you need further study, distinguish general language courses from recognised preparatory programmes.','Tidak semestinya. Semak kelayakan akademik, syarat bahasa dan kaedah pemilihan. Anda mungkin boleh memohon dari Malaysia. Bezakan kursus bahasa biasa dengan program persediaan yang diiktiraf.'),'before'],
+      [t('什么时候上课？学费怎么算？','When are lessons and how much do they cost?','Bilakah kelas diadakan dan berapakah yurannya?'),t('课程采用线上直播。开课日期、每周课时和学费尚未公布。咨询时可以先列出能上课的马来西亚时间、想申请的入学年份和需要辅导的科目。','Lessons are live online. Start dates, weekly hours and fees have yet to be announced. You can prepare your availability in Malaysian time, intended intake and subjects for your enquiry.','Kelas dijalankan secara langsung dalam talian. Tarikh mula, jam kelas mingguan dan yuran belum diumumkan. Sediakan waktu yang sesuai mengikut waktu Malaysia, tahun kemasukan dan subjek yang diperlukan.'),'fees'],
+      [t('第一次咨询需要准备哪些资料？','What should I prepare for my first enquiry?','Apa yang perlu saya sediakan untuk pertanyaan pertama?'),t('说明目前的学制、预计毕业时间、喜欢的专业，以及手上有哪些语言成绩即可。还没决定专业也可以先写下喜欢的两门课。这里不用提交证件、成绩单或个人联络资料。','Start with your school system, expected graduation, subject interests and any language results. If you’re undecided, list two classes you enjoy. You don’t need to submit identification, transcripts or contact details here.','Mulakan dengan sistem persekolahan, jangkaan tamat pengajian, bidang minat dan keputusan bahasa jika ada. Jika belum pasti, senaraikan dua mata pelajaran kegemaran. Anda tidak perlu menyerahkan dokumen pengenalan, transkrip atau butiran hubungan di sini.'),'ask']
+    ],
+    cta:t('想去日本读大学，先聊聊你的打算。','Tell us what you hope to study.','Ceritakan rancangan pengajian anda.'),
+    ctaText:t('选好学制和方向，写一份给老师的咨询单。','Turn your qualifications and interests into a short message for a tutor.','Sediakan mesej untuk guru berdasarkan kelayakan dan bidang minat anda.'),
+    ctaButton:t('准备升学咨询','Prepare an enquiry','Sediakan pertanyaan'),
+    credit:t('望屿承学 · 马来西亚赴日升学私塾','Wangyu Chengxue · Japan university preparation','Wangyu Chengxue · Persediaan ke universiti di Jepun'),
+    privacy:t('资料与隐私','Sources & privacy','Sumber dan privasi'),
+    privacyBody:t('本页的选择和咨询单只在当前页面处理。没有后台提交、自动发送或访问统计。关闭窗口或刷新页面后，所填内容会清空。复制或下载的内容由你自行保管。点击学校或机构的外部链接时，将在新页面打开对方的网站。','Choices and enquiries are processed on this page only. There is no automatic submission, sending or tracking. Closing the form or reloading the page clears your entries. Keep any copies or downloads safe. External sources open their own websites in a new tab.','Pilihan dan pertanyaan diproses pada halaman ini sahaja. Tiada penyerahan, penghantaran atau penjejakan automatik. Maklumat dipadam apabila borang ditutup atau halaman dimuat semula. Simpan salinan atau muat turun dengan selamat. Pautan sumber membuka laman luar dalam tab baharu.'),
+    artNote:t('画面为原创示意插画。大学例子仅供阅读简章，不表示合作关系。','The artwork depicts imagined scenes. University examples do not imply a partnership.','Ilustrasi hanyalah gambaran. Contoh kemasukan tidak menandakan kerjasama rasmi.')
+  }
+}
+
+/* This helper prepares questions to ask. It makes no admissions decisions. */
+function plannerCopy(t) {
+ return {
+  planTitle:t('我的升学准备单','My preparation checklist','Senarai persediaan saya'),
+  planLead:t('选出你的情况，看看先查什么、先学什么。','Choose what fits you to see what to check and study first.','Pilih situasi anda untuk mengetahui perkara yang patut disemak dan dipelajari dahulu.'),
+  questions:[
+    t('你读过或正在读哪些课程？','What’s your school background?','Apakah latar pendidikan anda?'),
+    t('你想用什么语言读大学？','Which language would you like to study in?','Apakah bahasa pengantar pilihan anda?'),
+    t('你对什么方向感兴趣？','What would you like to study?','Apakah bidang yang anda minati?')
+  ],
+  hints:[
+    t('可多选。例如，独中生可以同时选择 UEC 和 SPM。','Include current and completed qualifications. You can select both UEC and SPM.','Boleh pilih lebih daripada satu, contohnya UEC dan SPM.'),
+    t('这里指大学的授课语言。面试或笔试地点要另外确认。','This is the degree’s teaching language. Exam and interview locations are a separate question.','Ini bahasa pengantar program. Lokasi ujian dan temu duga perlu disemak berasingan.'),
+    t('还没定专业也没关系。选一个最想先了解的方向。','A broad interest is enough. Choose the one you’d like to explore first.','Tidak mengapa jika belum pasti. Pilih bidang yang ingin diterokai dahulu.')
+  ],
+  backgrounds:[t('独中高中统考 UEC','Senior UEC','UEC Menengah Atas'), 'SPM','IGCSE / O-Level','STPM','A-Level','IB Diploma','Foundation / Diploma',t('其他或还不确定','Other or unsure','Lain-lain atau belum pasti')],
+  focus:[t('英语授课','English','Bahasa Inggeris'),t('日语授课','Japanese','Bahasa Jepun'),t('两种都想比较','Compare both','Bandingkan kedua-duanya')],
+  majors:[t('人文、社会与商科','Humanities, social sciences or business','Kemanusiaan, sains sosial atau perniagaan'),t('理科与工程','Science or engineering','Sains atau kejuruteraan'),t('艺术与设计','Art or design','Seni atau reka bentuk'),t('还在探索','Still exploring','Masih meneroka')],
+  pref:t('优先考虑能从马来西亚完成选拔的项目','Prioritise options I can apply to without travelling to Japan for selection','Utamakan program yang proses pemilihannya boleh diselesaikan dari Malaysia'),
+  stageLabel:t('目前进度','Stage of study','Tahap pengajian'),
+  stagesOpt:[t('在读','Still studying','Masih belajar'),t('已毕业或等成绩','Graduated or awaiting results','Sudah tamat atau menunggu keputusan'),t('不确定','Unsure','Belum pasti')],
+  proceed:t('下一步','Continue','Seterusnya'),back:t('上一步','Back','Kembali'),result:t('生成准备单','Make my checklist','Sediakan senarai saya'),revise:t('修改选择','Edit choices','Ubah pilihan'),
+  invalid:t('请先选择一项。','Please select an option first.','Sila pilih satu pilihan dahulu.'),
+  dataNote:t('无需姓名或电话。只在本页生成，不会自动发送。','No name or phone needed. Nothing is sent automatically.','Nama dan telefon tidak diperlukan. Tiada penghantaran automatik.'),
+  nextCheck:t('接下来，先做这三件事','Your first three steps','Tiga langkah pertama anda'),
+  caution:t('这是准备建议。报考资格由目标大学按当年简章认定。','This is a planning aid. Each university decides eligibility under its current requirements.','Ini panduan persediaan sahaja. Universiti menentukan kelayakan berdasarkan syarat semasa.'),
+  download:t('保存文本','Save text','Simpan teks'), print:t('打印','Print','Cetak'),copied:t('已复制到剪贴板','Copied to clipboard','Disalin ke papan keratan'),
+  copyFail:t('已选中草稿，请使用设备的复制功能。','The text is selected. Use Copy on your device.','Teks telah dipilih. Gunakan fungsi salin pada peranti anda.'),
+  downloadNote:t('已请求下载文本，请查看浏览器的下载列表。','Text download requested. Check your browser’s downloads.','Muat turun teks diminta. Semak muat turun pelayar anda.'),
+  openTalk:t('整理咨询内容','Draft my enquiry','Sediakan mesej'),
+  askTitle:t('给老师的咨询单','A message for your tutor','Mesej untuk guru'),
+  caller:t('我是','I’m a','Saya ialah'),
+  roles:[t('学生','Student','Pelajar'),t('家长','Parent or guardian','Ibu / Bapa / Penjaga'),t('学校老师','School teacher','Guru sekolah')],
+  askBg:t('申请背景（可多选）','Qualifications (select all that apply)','Kelayakan (boleh pilih lebih daripada satu)'),
+  askTopic:t('最想了解','My main question','Soalan utama'),
+  topics:[t('学历与选校','Eligibility and universities','Kelayakan dan universiti'),t('英语授课申请','English-taught admissions','Kemasukan program dalam bahasa Inggeris'),t('日语与 EJU 课程','Japanese and EJU classes','Kelas bahasa Jepun dan EJU'),t('能否留在马来西亚报考','Applying from Malaysia','Permohonan dari Malaysia'),t('开课时间与学费','Schedule and fees','Jadual dan yuran'),t('学校升学交流','School enquiries','Pertanyaan sekolah'),t('校内考与面试','University tests and interviews','Ujian dan temu duga universiti')],
+  makeDraft:t('生成咨询草稿','Create draft','Hasilkan draf'),
+  draftLabel:t('咨询草稿，可直接修改','Your draft is editable','Draf anda boleh disunting'),
+  copy:t('复制咨询单','Copy message','Salin mesej'),
+  reset:t('重新填写','Start over','Isi semula'),
+  discard:t('你手动修改过咨询草稿。确定要放弃这些修改吗？','Discard the edits you made to your draft?','Buang suntingan yang dibuat pada draf anda?'),
+  leave:t('放弃修改','Discard edits','Buang suntingan'),
+  keep:t('保留修改','Keep my edits','Kekalkan suntingan'),
+  replace:t('替换草稿','Replace draft','Gantikan draf'),
+  renew:t('根据新选择生成草稿会替换手动修改的内容。要继续吗？','Replace your edits with a new draft based on these choices?','Gantikan suntingan anda dengan draf baharu mengikut pilihan ini?'),
+  resume:t('返回原草稿','Back to my draft','Kembali ke draf saya'),
+  temporary:t('关闭后会清空，记得先复制或保存。','Copy or save before closing. This form clears when closed.','Salin atau simpan sebelum menutup borang. Kandungan akan dipadam apabila ditutup.'),
+  localShort:t('优先在马来西亚完成选拔','Prefer selection from Malaysia','Utamakan pemilihan dari Malaysia'),
+  waiting:t('咨询渠道筹备中。你可以先保存草稿，等渠道开通后再交给老师。本页不会发送消息。','Our enquiry channel is being set up. Save the draft to give to a tutor when it opens. This page won’t send a message.','Saluran pertanyaan sedang disediakan. Simpan draf ini untuk diberikan kepada guru apabila saluran dibuka. Halaman ini tidak menghantar mesej.'),
+  localOnly:t('草稿只在本页生成。请勿填写身份证、护照或银行卡资料。','The draft stays on this page. Please leave out ID, passport and bank details.','Draf kekal di halaman ini. Jangan sertakan nombor pengenalan, pasport atau maklumat bank.'),
+  aiEdit:t('调整内容','Edit details','Ubah butiran'),
+  noText:t('请先填写咨询内容。','Write your enquiry first.','Sila tulis pertanyaan anda dahulu.'),
+  email:t('用邮件打开','Open email','Buka e-mel'),whatsapp:t('在 WhatsApp 打开','Open WhatsApp','Buka WhatsApp'),
+  publicContact:t('下一步将打开你选择的应用，确认内容后由你发送。','Review the draft in your chosen app before you send it.','Semak draf dalam aplikasi pilihan anda sebelum menghantarnya.'),
+  endNote:t('已选','Selected','Dipilih'),
+  step:t('步骤','Step','Langkah'),
+  academicSource:t('查看学历说明','Qualifications guide','Panduan kelayakan')
+ }
+}
+function planResult(c,s){
+ const t=c.t, b=s.bg,has=i=>b.includes(i),plus=b.some(x=>x>=3&&x<=6);
+ const consider=[];
+ if(has(0))consider.push(t('同时备好高中毕业或预毕业证明、校内成绩和 UEC 成绩，分清校方要哪一份。','Keep your school completion or expected graduation letter, internal grades and UEC results separate. Check which ones are required.','Sediakan bukti tamat atau jangkaan tamat sekolah, gred sekolah dan keputusan UEC secara berasingan. Semak dokumen yang diperlukan.'));
+ if((has(1)||has(2))&&!has(0)&&!plus)consider.push(t('列出从小学开始的正式学年。若目前只有 SPM 或 IGCSE / O-Level，先向目标大学确认是否还需后续课程或认可的预备教育。','List all years of formal education. If you have only SPM or IGCSE / O-Level, ask the university what further qualifications or recognised preparation you need.','Senaraikan semua tahun persekolahan formal. Jika anda hanya mempunyai SPM atau IGCSE / O-Level, tanya universiti tentang pengajian lanjutan atau program persediaan yang diiktiraf.'));
+ if([3,4,5].some(has))consider.push(t('列出预科或国际课程的选科，查预测成绩、正式成绩和寄送期限。','List your pre-university or international subjects. Check rules on predicted marks, final grades and score deadlines.','Senaraikan subjek prauniversiti atau antarabangsa. Semak syarat keputusan ramalan, keputusan akhir dan tarikh penyerahan.'));
+ if(has(6))consider.push(t('整理 Foundation 或 Diploma 的学制、课程和颁发机构，请大学确认认定方式。','Ask how the university assesses your Foundation or Diploma. Include duration, subjects and awarding body.','Sediakan tempoh, subjek dan institusi penganugerah supaya universiti boleh menilai program Asasi atau Diploma anda.'));
+ if(!consider.length)consider.push(t('把学校名称、起止年份和毕业资格列成时间表，再核对大学要求的正规学年或等同资格。','Make a timeline of schools, dates and qualifications. Check required years of schooling or recognised equivalents.','Senaraikan sekolah, tarikh dan kelayakan mengikut urutan. Semak tempoh persekolahan atau kelayakan setara yang diterima.'));
+ if(s.stage===0)consider.push(t('标出预计毕业月份。','Add your expected graduation month.','Sertakan bulan jangkaan tamat pengajian.'));
+ if(s.stage===1)consider.push(t('记下正式成绩可以寄出的日期。','Note when final results can be sent.','Catat tarikh keputusan rasmi boleh dihantar.'));
+ const academic=[
+  t('查英语授课的专业目录，对照英语成绩、学术科目和文书题目。','Find degrees taught in English. Compare language tests, academic subjects and essay prompts.','Cari program dalam bahasa Inggeris. Bandingkan ujian bahasa, subjek akademik dan soalan esei.'),
+  t('确认日语要求和 EJU 的科目、数学课程及可用场次，再订学习计划。','Check Japanese requirements, EJU subjects, maths course and accepted sessions before planning lessons.','Sahkan syarat bahasa Jepun, subjek EJU, kursus matematik dan sesi yang diterima sebelum merancang kelas.'),
+  t('为同一专业各找一个英语和日语项目，并排写下必交成绩、文书和考试。','Find an English and a Japanese option for the same subject. Compare test scores, essays and exams side by side.','Cari pilihan dalam bahasa Inggeris dan Jepun bagi bidang yang sama. Bandingkan keputusan, esei dan peperiksaan.')
+ ][s.focus];
+ const subject=[
+  t('比较两个学部的大一必修课，特别留意数学要求。','Compare first-year core modules and maths prerequisites.','Bandingkan kursus teras tahun pertama dan prasyarat matematik.'),
+  t('尤其要分清必选的数学与理科组合。','Pay close attention to maths and science combinations.','Perhatikan gabungan matematik dan sains yang ditetapkan.'),
+  t('另查作品集格式、实技考试和现场面试要求。','Check portfolio format, practical tests and on-site interviews.','Semak format portfolio, ujian amali dan temu duga bersemuka.'),
+  t('可以先从你最喜欢的两门课找相关专业。','Use your two favourite school subjects to explore possible degrees.','Mulakan dengan dua mata pelajaran kegemaran untuk mencari bidang berkaitan.')
+ ][s.major];
+ const where=s.local?t('优先查赴日前录取和线上选拔。逐项确认外部考试、校内笔试、面试能否在马来西亚完成。','Look for pre-arrival admission or online selection. Verify whether each external test, university exam and interview can be completed from Malaysia.','Cari pilihan kemasukan sebelum ke Jepun atau pemilihan dalam talian. Sahkan sama ada ujian luar, ujian universiti dan temu duga boleh dibuat dari Malaysia.'):t('把外部考试、校内笔试和面试分开标注地点。需要赴日时，预留交通和住宿时间。','Mark the location of every external exam, faculty test and interview. If travel is needed, plan time for transport and accommodation.','Tandakan lokasi setiap ujian luar, ujian universiti dan temu duga. Jika perlu ke Jepun, rancang perjalanan dan penginapan.');
+ return [[t('核对申请资格','Check qualifications','Semak syarat kemasukan'),consider.join(t('',' ',' '))],[t('确定准备科目','Choose what to prepare','Tentukan subjek persediaan'),academic+t('',' ',' ')+subject],[t('确认考试地点','Check exam locations','Semak lokasi ujian'),where]]
+}
+function composeMessage(c,s){
+ const t=c.t;
+ const subjects=s.bg.length?s.bg.map(i=>c.backgrounds[i]).join(' / '):c.backgrounds[7];
+ const first=[
+  t('老师好，我是准备赴日读本科的学生。','Hello, I’m a student considering an undergraduate degree in Japan.','Salam sejahtera, saya pelajar yang berminat untuk melanjutkan pengajian ijazah di Jepun.'),
+  t('老师好，我想为孩子了解赴日读本科的安排。','Hello, I’m a parent exploring undergraduate study in Japan for my child.','Salam sejahtera, saya ingin mengetahui pilihan pengajian ijazah di Jepun untuk anak saya.'),
+  t('您好，我是学校老师，想了解学生从马来西亚申请日本大学的事。','Hello, I’m a teacher looking into Japanese university options for our students in Malaysia.','Salam sejahtera, saya guru yang ingin mengetahui pilihan universiti Jepun untuk pelajar kami di Malaysia.')
+ ][s.role];
+ const q=[
+  t('想请教该如何核对报考资格，以及怎样按专业筛选学校？','How should we check eligibility and shortlist universities by subject?','Bagaimanakah cara menyemak kelayakan dan menyenarai pendek universiti mengikut bidang?'),
+  t('想了解哪些英语授课项目可以考虑，现阶段该准备哪些成绩和材料？','Which English-taught programmes might be worth exploring, and what scores and documents should we prepare?','Program dalam bahasa Inggeris manakah yang sesuai diterokai? Apakah keputusan dan dokumen yang perlu disediakan?'),
+  t('想请教日语与 EJU 各科如何安排学习顺序，直播课怎样进行？','In what order should we study Japanese and EJU subjects? How do the live lessons work?','Apakah susunan yang sesuai untuk belajar bahasa Jepun dan subjek EJU? Bagaimanakah kelas langsung dijalankan?'),
+  t('想了解哪些报考步骤可以在马来西亚完成，哪些考试需要赴日？','Which steps can be taken in Malaysia, and which assessments require travel to Japan?','Langkah manakah yang boleh dibuat di Malaysia dan ujian manakah yang memerlukan perjalanan ke Jepun?'),
+  t('想了解开课时间、每周的课程安排和分阶段费用，方便的话请按马来西亚时间说明。','Could you share course start dates, weekly hours in Malaysian time and the fees for each stage?','Bolehkah saya tahu tarikh mula, jadual mingguan mengikut waktu Malaysia dan yuran bagi setiap peringkat?'),
+  t('想了解贵塾的升学指导内容，以及如何向学校和家长介绍日本大学的申请方式。','Could you share your academic guidance approach and how to explain Japanese university applications to schools and families?','Bolehkah pihak tuan menerangkan pendekatan bimbingan dan cara memperkenalkan proses permohonan universiti Jepun kepada sekolah serta keluarga?'),
+  t('想请教目标学部的校内考和面试要怎么准备，有哪些练习方法？','What should we practise for faculty tests and interviews, and how can we prepare?','Bagaimanakah cara membuat persediaan dan latihan untuk ujian dan temu duga fakulti?')
+ ][s.topic];
+ const sep=t('，',', ',', ');
+ return [first,t('课程背景 · ','School background · ','Latar pendidikan · ')+subjects+(s.fromPlan&&s.stage!==null ? sep+c.stagesOpt[s.stage]:''),
+ s.fromPlan&&s.focus!==null?t('意向授课语言 · ','Language preference · ','Pilihan bahasa · ')+c.focus[s.focus]:'',
+ s.fromPlan&&s.major!==null?t('感兴趣的方向 · ','Field of interest · ','Bidang minat · ')+c.majors[s.major]:'',
+ s.fromPlan&&s.local&&s.topic!==3?t('希望优先了解能在马来西亚完成选拔的项目。','We would prefer to complete selection in Malaysia.','Kami mengutamakan proses pemilihan yang boleh diselesaikan di Malaysia.'):'',
+ q,t('谢谢老师！','Thank you.','Terima kasih.')].filter(Boolean).join('\n');
+}
+
+/* The same renderer powers both local single-file and split-resource builds. */
+function safe(s) {return String(s).replace(/[&<>"']/g,a=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[a]))}
+const two=i=>String(i).padStart(2,'0');
+function icon(kind,cls='') {
+ const paths={
+  go:'<path d="M3 12h17m-6.5-6.5L20 12l-6.5 6.5"/>',
+  ext:'<path d="M5.5 18.5l13-13M6 5.5h12.5V18"/>',
+  drop:'<path d="m5 8 7 7 7-7"/>', expand:'<path d="M4.5 12h15M12 4.5v15"/>',
+  menu:'<path d="M2.5 6.3h19M2.5 12h19M2.5 17.7h19"/>',
+  world:'<circle cx="12" cy="12" r="9.2"/><path d="M3 12h18M12 2.8c-5 5-5 13.4 0 18.4m0-18.4c5 5 5 13.4 0 18.4"/>',
+  close:'<path d="M5 5l14 14M5 19 19 5"/>', check:'<path d="m4 12 5.5 5.5L20 6.5"/>',
+  print:'<path d="M6 8V3h12v5M6 17H3V8h18v9h-3m-12-3h12v7H6zM17 11h1"/>',
+  download:'<path d="M4 16v4h16v-4M12 3v12m-5-5 5 5 5-5"/>',
+  copy:'<rect x="8" y="8" width="13" height="13" rx="1.8"/><path d="M16 5V3H3v13h2"/>',
+  chat:'<path d="M4 16.5c-1.6-1.7-2.1-3.7-2-5.6.1-4.4 4.4-8 10-8s10 3.6 10 8-4.1 8.3-10 8.3c-1.6 0-3-.3-4.2-.8L3 21Z"/><path d="M7.5 11h.1m4.3 0h.1m4.3 0h.1" stroke-width="2.4"/>',
+  pencil:'<path d="m15 5 4 4M3 21l1-5L17.7 2.3l4 4L8 20l-5 1Zm1-5 4 4"/>',
+  clock:'<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2"/>',
+  book:'<path d="M12 6C9 4 5 4 2 4v14c4 0 8 1 10 2 2-1 6-2 10-2V4c-3 0-7 0-10 2v14"/>',
+  mail:'<path d="M2 5h20v14H2zm0 0 10 8L22 5"/>',
+  info:'<circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.2"/>',
+  mark:'<path d="M19.5 9c0 5-7.5 12-7.5 12S4.5 14 4.5 9a7.5 7.5 0 1 1 15 0Z"/><circle cx="12" cy="9" r="2.5"/>'
+ }
+ return `<svg class="icon ${cls}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${paths[kind]||''}</svg>`;
+}
+function brand(c){
+ return `<a class="brand" href="#home" aria-label="${c.t('望屿承学','Wangyu Chengxue (望屿承学)','Wangyu Chengxue (望屿承学)')} · ${c.home}">${logoArt}<span class="wordmark" lang="zh-Hans"><b>望屿承学</b><small lang="en">WANGYU CHENGXUE</small></span></a>`;
+}
+function anchorList(c,first=false){
+ const pairs=first? [[ 'home', c.t('首页','Home','Utama')],...c.nav]:c.nav;
+ return pairs.map(([id,title])=>`<a href="#${id}" data-nav="${id}"${id==='home'?' aria-current="location"':''}>${title}</a>`).join('');
+}
+function link(url,text,kind='ext',cls='fine-link'){
+ return `<a class="${cls}" href="${safe(url)}" target="_blank" rel="noopener noreferrer" referrerpolicy="no-referrer">${safe(text)} ${icon(kind)}</a>`
+}
+function source(id,label){return link(sources[id][1],label||sources[id][0])}
+function inkButton(action,title,cls='btn',ico='go',extra=''){
+ const isAnchor=action.startsWith('#');
+ return `<${isAnchor?'a':'button'} class="${cls}" ${isAnchor?'href="'+action+'"':'type="button" data-act="'+action+'"'} ${extra}><span>${title}</span>${ico?icon(ico):''}</${isAnchor?'a':'button'}>`;
+}
+function overline(s,label=''){
+ return `<div class="overline"><i></i>${s}${label?'<span>'+label+'</span>':''}</div>`
+}
+function photo(name,alt,classes='',size=''){
+ return `<img class="photo ${classes}" src="${imageURL(name)}" alt="${safe(alt)}" loading="lazy" decoding="async" ${size}>`;
+}
+function spot(n){
+ return `<span class="spot spot-${n}" aria-hidden="true"></span>`;
+}
+function heroCopy(c,n,lang){
+ const item=c.slides[n],lookup={plan:c.find,'#courses':c.courseLink,'#guide':c.guideCTA,'#about':c.nav[0][1]};
+ let title2=safe(item.b);
+ if(n===0){
+   const mark=({zh:'日本大学',en:'Japan',ms:'Jepun'})[lang];
+   title2=title2.replace(mark,`<span class="painted">${mark}<svg viewBox="0 0 259 16" preserveAspectRatio="none" aria-hidden="true"><path d="M4 11Q110-2 254 8.5C257 9 256 12 254 12Q133 5 6 15Z" fill="#dda16a"/><path d="M1.5 12.2C51 6.9 160 2.6 257 8.1" stroke="#c9814b" stroke-width="1.1" fill="none"/></svg></span>`);
+ }
+ return `<div class="slide-text s-${n}">
+  <div class="kicker"><span class="dashsun" aria-hidden="true"></span>${c.intro}</div>
+  <h1 id="main-title"><span>${item.a}</span><span>${title2}</span></h1>
+  <p>${safe(item.blurb).split('\\n').join('<br>')}</p>
+  <div class="action-row">${inkButton(item.action,lookup[item.action],'btn hero-btn')}${inkButton(item.secondary,lookup[item.secondary],'text-btn under','go')}</div></div>`;
+}
+function frame(c,lang,n=0){
+ const {t}=c;
+ const nav=anchorList(c,true);
+ return `<a href="#main" class="skip">${c.skip}</a>
+ <div id="home"></div>
+ <header id="masthead" class="masthead">
+  <div class="nav-wrap">
+   ${brand(c)}
+   <nav class="nav-desktop" aria-label="${c.menu}">${nav}</nav>
+   <div class="head-controls">
+    <div class="lang-control">
+     <button type="button" class="lang-btn" data-act="language" aria-label="${c.language} · ${settings.languages[lang]}" aria-expanded="false" aria-controls="languages">${icon('world')}<span>${({zh:'中文',en:'EN',ms:'BM'})[lang]}</span>${icon('drop')}</button>
+     <div id="languages" class="switch-list" hidden>${Object.entries(settings.languages).map(([code,label])=>`<button data-act="change" data-lang="${code}" type="button" lang="${code}" aria-pressed="${lang===code}">${label}${code===lang?icon('check'):''}</button>`).join('')}</div>
+    </div>
+    ${inkButton('ask',c.talk,'btn contact-head','ext')}
+    <button type="button" class="nav-mobile-btn" data-act="menu" aria-controls="mobile-menu" aria-expanded="false" aria-label="${c.menu}">${icon('menu')}${icon('close')}</button>
+   </div>
+  </div>
+  <nav id="mobile-menu" aria-label="${c.menu}" hidden>${nav}${inkButton('ask',c.talk,'btn','ext')}</nav>
+ </header>
+ <main id="main" tabindex="-1">
+  <section id="cover" class="cover" aria-label="${c.heroName}" data-slide="${n}">
+   <div class="panorama">
+    ${['sea','window','campus'].map((name,j)=>`<img class="scenery ${j===n?'show':''}" width="1536" height="1024" src="${imageURL(name)}" alt="${safe(c.slides[j].alt)}" aria-hidden="${j!==n}" fetchpriority="${j===n?'high':'low'}" draggable="false">`).join('')}
+   </div>
+   <div class="hero-container">
+    <div id="cover-copy" aria-live="polite" aria-atomic="true">${heroCopy(c,n,lang)}</div>
+    <div class="turn-page">
+      <button type="button" data-act="prev" aria-label="${c.prev}">${icon('go','back')}</button>
+      <span class="count"><span id="now">${two(n+1)}</span><i><b style="--p:${n}"></b></i><span>03</span></span>
+      <button type="button" data-act="next" aria-label="${c.next}">${icon('go')}</button>
+    </div>
+   </div>
+  </section>
+  <div class="quick-wrap"><nav class="quick shell" aria-label="${c.t('常用入口','Quick links','Pautan pantas')}">${c.shortcuts.map(([title,desc,href],i)=>`<a href="${href}">${spot(i)}<span class="quick-text"><b>${title}</b><small>${desc}</small></span>${icon('go')}</a>`).join('')}</nav></div>
+  <section id="about" class="shell page-break split about">
+    <div class="notebook">${photo('notebook',c.noteAlt,'', 'width="1040" height="780"')}</div>
+    <div class="about-text">
+     ${overline(c.nav[0][1],'About')}
+     <h2>${c.aboutTitle}</h2>
+     ${c.about.map(p=>'<p>'+p+'</p>').join('')}
+     <button type="button" class="person" data-act="profile">
+      <span class="avatar">${photo('panda','')}</span><span><b>${c.profileLink}</b><small>${c.profileRole} · ${t('早稻田大学理工科毕业','Waseda University','Universiti Waseda')}</small></span>${icon('go')}
+     </button>
+    </div>
+  </section>
+  <section id="routes" class="routes page-break">
+   <div class="shell">
+    <div class="centered">${overline(c.nav[1][1],'Pathways')}<h2>${c.routesTitle}</h2><p>${c.routeIntro}</p></div>
+    <div class="path-grid">${c.paths.map((p,i)=>`<article class="route route-${i}">
+      <header><span class="roman">${i?'B':'A'}</span><h3>${p.title}</h3></header>
+      <dl>${p.body.map((p,j)=>`<div><dt>${c.routeHead[j]}</dt><dd>${p}</dd></div>`).join('')}</dl>
+      ${inkButton(p.to,p.cta,'text-btn under')}
+     </article>`).join('')}</div>
+     <div class="route-check"><p>${c.planHint}</p>${inkButton('plan',c.academic,'btn','go')}</div>
+   </div>
+  </section>
+  <section id="courses" class="shell page-break split courses">
+   <div class="course-intro">
+    ${overline(c.nav[2][1],'Courses')}
+    <h2>${c.courseTitle}</h2><p>${c.courseIntro}</p>
+    <div class="image-crop lesson-crop">${photo('window',c.slides[1].alt,'','width="1536" height="1024"')}</div>
+    ${inkButton('schedule',c.courseStages,'text-btn under')}
+   </div>
+   <div class="lesson-list fold-list">${c.courses.map((k,i)=>`<details class="lesson" id="course-${k.id}" ${i===0?'open':''}>
+    <summary><span class="num">${two(i+1)}</span><h3>${k.name}</h3><span class="plus"></span></summary>
+    <div class="lesson-desc"><div class="suitable"><b>${c.beforeLesson}</b> ${k.who}</div><p>${k.body}</p>
+     <button type="button" class="try" data-act="example" data-n="${i}">${icon('pencil')}${c.try} ${icon('go')}</button>
+    </div></details>`).join('')}
+   </div>
+  </section>
+  <section id="guide" class="page-break guide">
+   <div class="shell">
+    <div class="guide-head"> <div>${overline(c.nav[3][1],'Field notes')}<h2>${c.guideTitle}</h2></div><span class="asof">${c.checked}</span></div>
+    <div class="journal">
+    ${c.articles.map((a,i)=>`<button class="journal-item" type="button" data-act="article" data-n="${i}">
+     <span class="notehead"><span class="tabnum">Note &nbsp;${two(i+1)}</span>${icon('ext')}</span>
+     <strong>${a.title}</strong><span>${a.sub}</span>
+     </button>`).join('')}
+    </div>
+    <p class="mininote">${c.localRule}</p>
+    </div>
+  </section>
+  <section id="faq" class="shell page-break split faq">
+    <div class="faq-intro">${overline(c.nav[4][1],'FAQ')}<h2>${c.faqTitle}</h2>
+    <div class="faq-art">${photo('panda',c.profileAlt,'','width="730" height="730"')}</div></div>
+    <div class="faqlist fold-list">${c.faq.map(([q,answer,k])=>`<details>
+     <summary><span class="q">Q.</span><h3>${q}</h3><span class="plus"></span></summary>
+     <div class="faq-answer"><p>${answer}</p>${typeof k==='number'?inkButton('article',c.guideCTA,'text-btn','go','data-n="'+k+'"'):['ask','fees'].includes(k)?inkButton('ask',c.ctaButton,'text-btn','go',k==='fees'?'data-topic="4"':''):source(k)}</div>
+     </details>`).join('')}</div>
+  </section>
+  <section id="contact" class="contact centered">
+   <div class="contact-copy">${overline(c.talk,'Contact')}<h2>${c.cta}</h2><p>${c.ctaText}</p>${inkButton('ask',c.ctaButton,'btn','ext')}</div>
+   ${photo('crossing','','coast','width="2040" height="680"')}
+  </section>
+ </main>
+ <footer>
+  <div class="nav-wrap"><div class="foot-row">${brand(c)}
+   <nav class="footnav">${anchorList(c)}</nav><a class="return" href="#home" aria-label="${c.top}">${icon('go','up')}</a></div>
+   <div class="legal"><span>© 2026 ${c.credit}</span><button data-act="privacy" type="button">${c.privacy}</button></div>
+  </div>
+ </footer>
+ <dialog id="popup" aria-labelledby="dialog-title"><div class="dialog-wrapper">
+   <button type="button" data-act="close" class="x" aria-label="${c.close}">${icon('close')}</button>
+   <div id="inside"></div><div id="guard" hidden></div>
+ </div></dialog><div id="sheet" aria-hidden="true"></div>`;
+}
+
+function defaultPlan(){ return {bg:[],fromPlan:false,userTopic:false,stage:null,focus:null,major:null,local:false,role:0,topic:0};}
+function choices(labels,key,value,kind='radio',cols=2){
+ return `<div class="pick-group cols-${cols}">${labels.map((text,i)=>{
+  const checked=kind==='checkbox'?value.includes(i):value===i;
+  return `<label class="pick"><input type="${kind}" name="${key}" value="${i}" data-bind="${key}" ${checked?'checked':''}><span class="pick-mark">${icon('check')}</span><span>${text}</span></label>`
+ }).join('')}</div>`
+}
+function field(title,control){return `<fieldset><legend>${title}</legend>${control}</fieldset>`}
+function choose(label,key,options,current){
+ return `<label class="select"><span>${label}</span><span class="select-in"><select name="${key}" data-bind="${key}">${options.map((item,i)=>`<option value="${i}" ${i===current?'selected':''}>${item}</option>`).join('')}</select>${icon('drop')}</span></label>`;
+}
+function tick(text,key,checked){
+ return `<label class="tick"><input type="checkbox" name="${key}" data-bind="${key}" ${checked?'checked':''}><span class="pick-mark">${icon('check')}</span><span>${text}</span></label>`
+}
+function inquiryStatus(c){
+ return contacts(c)?c.publicContact:c.waiting
+}
+function summarize(c,s,showSchool=true){
+ return [showSchool?s.bg.map(i=>c.backgrounds[i]).join(' / '):'',c.stagesOpt[s.stage],c.focus[s.focus],c.majors[s.major],s.local?c.localShort:''].filter(Boolean).join(' · ');
+}
+function contacts(c){
+ let result='';
+ if (/^[1-9]\d{6,14}$/.test(settings.whatsapp))result+=inkButton('whatsapp',c.whatsapp,'btn','ext');
+ if (/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(settings.email))result+=inkButton('email',c.email,'btn','ext');
+ return result?'<div class="d-row">'+result+'</div>':'';
+}
+function dialogue(c,s,kind,index=0,draft=''){
+ const t=c.t;
+ const caption=(l,title)=>`${overline(l)}<h2 id="dialog-title" tabindex="-1">${title}</h2>`;
+ const footnote=text=>`<p class="caution">${text}</p>`;
+ const plain=(a,b,i='go')=>inkButton(a,b,'text-btn',i);
+ const row=(...cols)=>`<div class="d-row">${cols.join('')}</div>`;
+ const message='<p id="status" class="status" role="status" aria-live="polite"></p>';
+ const footActions=(topic)=>row(inkButton('ask',c.ctaButton,'btn','ext','data-topic="'+topic+'"'));
+ const printAndSave=()=>row(inkButton('download',c.download,'utility','download'),inkButton('print',c.print,'utility','print'),inkButton('reset',c.reset,'utility quiet-reset',null));
+ let markup='';
+ if(kind==='profile'){
+  markup=`<div class="bio">
+  <div>${caption(c.profileRole,c.profileTitle)}<p>${t('在日本教升学，从 2011 年开始。','Helping students prepare in Japan since 2011.','Membimbing pelajar di Jepun sejak 2011.')}</p></div>${photo('panda',c.profileAlt)}</div>
+  ${c.profile.map(p=>'<p>'+p+'</p>').join('')}
+  ${footnote(t('151 所指查阅招生资料的院校数量，统计于 2026 年 11 月。','151 is the number of universities studied in the admissions review in November 2026.','151 merujuk kepada bilangan universiti dalam kajian kemasukan pada November 2026.'))}
+  ${row(inkButton('#courses',c.courseLink),plain('ask',c.ctaButton))}`
+ } else if(kind==='article'){
+  const a=c.articles[index];
+  markup=`${caption('Note '+two(index+1)+'　/　'+c.nav[3][1],a.title)}
+  <p class="date-line">${c.checked}</p><h3 class="lead-in">${a.head}</h3>
+  <p>${a.intro}</p>
+  <div class="reading">${a.rows.map(([title,desc,key])=>`<article><h4>${title}</h4><p>${desc}</p>${key?source(key,c.official+' · '+sources[key][0]):''}</article>`).join('')}</div>
+  <div class="sources">${a.links.map(([key,label])=>source(key,label)).join('')}</div>${footnote(c.localRule)}
+  ${row(inkButton(index===0?'plan':'ask',index===0?c.academic:c.ctaButton,'btn','go','data-topic="'+(index===1?2:3)+'"'),inkButton('article',c.nextArticle,'text-btn','go','data-n="'+((index+1)%3)+'"'))}`
+ } else if(kind==='schedule'){
+  markup=`${caption(c.nav[2][1],c.stepsHead)}${footnote(c.stageNote)}
+   <ol class="number-list">${c.stages.map(([title,text],i)=>`<li><b>${two(i+1)}</b><div><h4>${title}</h4><p>${text}</p></div></li>`).join('')}</ol>${footActions(4)}`
+ } else if(kind==='example'){
+   const k=c.courses[index];
+   markup=`${caption(c.lesson+' '+two(index+1),k.name)}
+   <div class="exercise"><span class="q">Q.</span><p>${k.question}</p></div>
+   <details class="answer"><summary><h3>${c.show}</h3><span class="plus"></span></summary><div class="coaching">${photo('panda','')}<p>${k.answer}</p></div></details>
+   ${footActions([1,2,2,6][index])}`
+ } else if(kind==='privacy'){
+   markup=`${caption('望屿承学 · v'+settings.version,c.privacy)}<p>${c.privacyBody}</p><p>${c.artNote}</p>
+   <h3 class="lead-in">${c.moreSource}</h3>${footnote(c.checked)}
+   <div class="sources">${[
+    ['rules',t('日本本科入学资格','University eligibility','Kelayakan universiti')],['local',t('马来西亚常见学历','Malaysian qualifications','Kelayakan Malaysia')],
+    ['degree',t('本科英语项目','Degrees in English','Ijazah dalam bahasa Inggeris')],['eju','JASSO · EJU 2027'],
+    ['before',t('赴日前录取','Pre-arrival admission','Kemasukan sebelum ke Jepun')],['beforelist',t('JASSO · 按校查阅','JASSO university list','Senarai universiti JASSO')],
+    ['wasedaEn','Waseda · English-based degrees'],['waseda','Waseda · 2027 (PDF)'],['wasedaComm',t('早稻田商学部 · 2026 年度起 (PDF)','Waseda · Commerce from 2026 (PDF)','Waseda · Perdagangan mulai 2026 (PDF)')],['ritsu','Ritsumeikan · 2027'],['apu','APU · 2027 (PDF)']
+   ].map(([k,l])=>source(k,l)).join('')}</div>
+   ${footnote('Noto Serif SC · Noto Sans SC / SIL Open Font License 1.1')}`
+ } else if(kind==='plan'){
+   const controls=[
+    ()=>field(c.askBg,choices(c.backgrounds,'bg',s.bg,'checkbox'))+field(c.stageLabel,choices(c.stagesOpt,'stage',s.stage,'radio',3)),
+    ()=>field(c.questions[1],choices(c.focus,'focus',s.focus,'radio',1))+tick(c.pref,'local',s.local),
+    ()=>field(c.questions[2],choices(c.majors,'major',s.major,'radio',1))
+   ];
+   markup=`<div class="stepper" role="group" aria-label="${c.step} ${index+1} / 3"><span>${c.planTitle}</span><span class="stepdots">${[0,1,2].map(i=>'<i class="'+(i<=index?'done':'')+'"></i>').join('')}</span><span>${two(index+1)} / 03</span></div>
+   <h2 id="dialog-title" tabindex="-1">${c.questions[index]}</h2><p class="hint">${c.hints[index]}</p>
+   <div class="choices step-${index+1}">${controls[index]()}</div>${message}
+   ${index?'':'<div class="small-note">'+c.dataNote+'</div>'}
+   <div class="d-row next-row">${index?inkButton('prevstep',c.back,'text-btn','go'):'<span class="quiet">'+c.dataNote+'</span>'}
+   ${inkButton('nextstep',index<2?c.proceed:c.result)}</div>`
+ } else if(kind==='result'){
+   const list=planResult(c,s);
+   markup=`${caption(c.planTitle,c.nextCheck)}
+   <p class="chosen">${summarize(c,s)}</p>
+   <ol class="number-list">${list.map(([title,text],i)=>`<li><b>${two(i+1)}</b><div><h4>${title}</h4><p>${text}</p></div></li>`).join('')}</ol>${footnote(c.caution)}
+   ${row(inkButton('ask',c.openTalk,'btn','go','data-plan="1"'),plain('editplan',c.revise,'pencil'))}
+   ${printAndSave()}${message}`;
+ } else if(kind==='ask'){
+   markup=`${caption(c.talk,c.askTitle)}<p class="hint">${c.localOnly}</p>
+   <div class="choices">${field(c.caller,choices(c.roles,'role',s.role,'radio',3))}
+   ${field(c.askBg,choices(c.backgrounds,'bg',s.bg,'checkbox'))}
+   ${choose(c.askTopic,'topic',c.topics,s.topic)}
+   ${s.fromPlan?`<div class="prior">${c.endNote} · ${summarize(c,s,false)} ${plain('editplan',c.revise,'pencil')}</div>`:''}</div>
+   ${message}${row(inkButton('draft',c.makeDraft),draft?plain('resume',c.resume,'pencil'):'',inkButton('reset',c.reset,'utility quiet-reset',null))}${footnote(inquiryStatus(c))}`
+ } else if(kind==='draft'){
+   markup=`${caption(c.talk,c.askTitle)}
+    <label class="message-box">${c.draftLabel}<textarea id="draft" rows="7" maxlength="1800" autocomplete="off" spellcheck="false">${safe(draft)}</textarea></label>
+    ${footnote(inquiryStatus(c))}${contacts(c)}${message}
+    ${row(inkButton('copy',c.copy,'btn','copy'),plain('editask',c.aiEdit,'pencil'))}
+    ${printAndSave()}${footnote(c.temporary)}`
+ }
+ return markup;
+}
+function sheetData(c,s,kind){
+ const q=kind==='result';
+ const heading=q?c.planTitle:c.askTitle;
+ const lines=q?[summarize(c,s),...planResult(c,s).flatMap(([h,p],i)=>[two(i+1)+'   '+h,p]),c.caution]:[document.getElementById('draft').value.trim()];
+ return {heading,lines};
+}
+
+/* Browser front end. No storage, telemetry, remote APIs or outgoing form submissions. */
+const $=(q,p=document)=>p.querySelector(q), $$=(q,p=document)=>Array.from(p.querySelectorAll(q));
+let lang=document.documentElement.lang.split('-')[0], c=language(lang), pageIndex=0;
+const root=$('#root');
+let plan=defaultPlan(), current={kind:'',index:0},selectedSection='home',openFocus=null,queue=0,startTouch=null;
+const dialog=()=>$('#popup');
+let savedDraft=null, pending=null, backdropStart=false, deferAnchor='', behindDialog=0;
+const cloneChoices=s=>({...s,bg:[...s.bg]});
+function protect(action,replace=false){
+ if(!savedDraft||savedDraft.value===savedDraft.original){action();return}
+ const guard=$('#guard'), d=dialog();
+ pending={action,focus:document.activeElement,scroll:d.scrollTop};
+ guard.innerHTML=`<h2 id="guard-title" tabindex="-1">${replace?c.renew:c.discard}</h2>
+ <div class="d-row">${inkButton('keep',c.keep,'btn',null)}${inkButton('allow',replace?c.replace:c.leave,'utility',null)}</div>`;
+ $('#inside').hidden=true;guard.hidden=false;d.setAttribute('aria-labelledby','guard-title');
+ d.scrollTop=0;$('#guard-title').focus({preventScroll:true});
+}
+function answerGuard(ok){
+ if(!pending)return;
+ const {action,focus,scroll}=pending;pending=null;
+ const guard=$('#guard'), d=dialog();
+ guard.hidden=true;guard.replaceChildren();$('#inside').hidden=false;
+ d.setAttribute('aria-labelledby','dialog-title');
+ if(ok){savedDraft=null;action();return}
+ d.scrollTop=scroll;
+ if(focus?.isConnected&&focus.getClientRects().length)focus.focus({preventScroll:true});
+ else $('#dialog-title').focus({preventScroll:true})
+}
+function draftMessage(){
+ const next=composeMessage(c,plan);
+ if(savedDraft&&savedDraft.original===next){
+   savedDraft.choices=cloneChoices(plan);pop('draft',0,savedDraft.value);return
+ }
+ protect(()=>{
+   savedDraft={original:next,value:next,choices:cloneChoices(plan)};
+   pop('draft',0,next)
+ },true)
+}
+const reduced=()=>window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function setOpen(name,on){
+ const button=$('[data-act="'+name+'"]'),target=document.getElementById(button.getAttribute('aria-controls'));
+ button.setAttribute('aria-expanded',String(on));target.hidden=!on;
+}
+function closeMenus(){setOpen('menu',false);setOpen('language',false)}
+function closePop(){
+ if(pending){answerGuard(false);return}
+ protect(()=>{
+   const d=dialog();
+   if(d.open)d.close();
+   if(openFocus?.isConnected&&openFocus.getClientRects().length)openFocus.focus({preventScroll:true});
+   openFocus=null;current={kind:'',index:0};savedDraft=null;plan=defaultPlan();
+   $('#inside').replaceChildren();$('#sheet').replaceChildren();d.removeAttribute('data-kind');
+   if(deferAnchor){const id=deferAnchor;deferAnchor='';visit(id,true)}
+ })
+}
+function applyLanguage(code){
+ if(!Object.hasOwn(settings.languages,code))return;
+ const oldLinks=$$('details').map((el,i)=>el.open?i:-1).filter(i=>i!==-1);
+ const anchor=selectedSection,offset=document.getElementById(anchor)?.getBoundingClientRect().top??0;
+ const atTop=window.scrollY<10;
+ lang=code;c=language(lang);
+ document.documentElement.lang=lang==='zh'?'zh-Hans':lang;
+ document.title=c.title;
+ $('meta[name="description"]').content=c.desc;
+ root.innerHTML=frame(c,lang,pageIndex);
+ $$('details').forEach((el,i)=>{el.open=oldLinks.includes(i)});
+ if(!document.getElementById('images')){
+   const filename=lang==='zh'?'index.html':lang+'.html';
+   if(/^https?:$/.test(location.protocol))try{history.replaceState(null,'',filename+location.hash)}catch{}
+ }
+ selectedSection='';document.querySelector('.lang-btn').focus({preventScroll:true});
+ if(atTop)window.scrollTo({top:0,behavior:'instant'});
+ else if(document.getElementById(anchor))window.scrollBy({top:document.getElementById(anchor).getBoundingClientRect().top-offset,behavior:'instant'});
+ activeNav()
+}
+function changeSlide(dir){
+ pageIndex=(pageIndex+dir+3)%3;
+ const cover=$('#cover');
+ cover.dataset.slide=String(pageIndex);
+ $$('.scenery').forEach((img,i)=>{img.classList.toggle('show',i===pageIndex);img.setAttribute('aria-hidden',String(i!==pageIndex))});
+ $('#now').textContent=two(pageIndex+1);
+ $('.count b').style.setProperty('--p',pageIndex);
+ $('#cover-copy').innerHTML=heroCopy(c,pageIndex,lang);
+ if(!reduced()&&$('.slide-text').animate)$('.slide-text').animate([{opacity:.45,transform:'translateY(5px)'},{opacity:1,transform:'translateY(0)'}],{duration:330,easing:'ease-out'});
+}
+function activeNav(){
+ queue=0;
+ let id='home',threshold=$('#masthead').offsetHeight+Math.min(162,innerHeight*.25);
+ for(const [name] of c.nav){if(document.getElementById(name).getBoundingClientRect().top<=threshold)id=name}
+ if(window.scrollY+window.innerHeight>=document.documentElement.scrollHeight-10)id='faq';
+ if(id===selectedSection)return;
+ $$('[data-nav]').forEach(el=>{if(el.dataset.nav===id)el.setAttribute('aria-current','location');else el.removeAttribute('aria-current')});
+ selectedSection=id
+}
+function scheduleNav(){if(!queue)queue=requestAnimationFrame(activeNav)}
+function visit(id,instant=false){
+ const dest=document.getElementById(id);if(!dest)return;
+ if(id.startsWith('course-')){
+   $$('.lesson').forEach(d=>{d.open=d===dest});
+ }
+ const target=id==='home'?0:Math.max(0,Math.round(dest.getBoundingClientRect().top+scrollY-$('#masthead').offsetHeight- (id.startsWith('course-')?16:0)));
+ if(id==='home')$('.brand').focus({preventScroll:true});
+ else {
+   const f=id.startsWith('course-')?$('summary',dest):$('h2',dest)||dest;
+   if(!f.matches('summary'))f.setAttribute('tabindex','-1');
+   f.focus({preventScroll:true})
+ }
+ window.scrollTo({top:target,behavior:(instant||reduced())?'instant':'smooth'});
+ scheduleNav()
+}
+function pop(kind,index=0,priorDraft){
+ const d=dialog();
+ if(!d.open){
+   behindDialog=scrollY;openFocus=document.activeElement;
+   if(openFocus?.closest('#mobile-menu'))openFocus=$('.nav-mobile-btn')
+ }
+ const area=$('#inside');
+ current={kind,index};
+ d.dataset.kind=kind;
+ area.innerHTML=dialogue(c,plan,kind,index,priorDraft);
+ if(!d.open)d.showModal();
+ d.scrollTop=0;$('#dialog-title').focus({preventScroll:true});
+ if(!reduced()&&area.animate)area.animate([{opacity:.65,transform:'translateY(4px)'},{opacity:1,transform:'translateY(0)'}],{duration:185,easing:'ease-out'});
+}
+function status(text,bad=false){
+ const el=$('#status');
+ if(el){el.textContent=text;el.classList.toggle('err',bad);if(text)el.scrollIntoView({block:'nearest',behavior:'instant'})}
+}
+function ensureDraft(){
+ if(current.kind!=='draft'||$('#draft').value.trim())return true;
+ status(c.noText,true);$('#draft').focus();return false
+}
+async function copyDraft(){
+ if(!ensureDraft())return;
+ const input=$('#draft');
+ try{
+  if(!navigator.clipboard?.writeText)throw Error();
+  await navigator.clipboard.writeText(input.value);
+  if(input.isConnected)status(c.copied);return
+ }catch{}
+ if(!input.isConnected)return;
+ input.focus();input.select();input.setSelectionRange(0,input.value.length);
+ let copied=false;try{copied=document.execCommand('copy')}catch{}
+ status(copied?c.copied:c.copyFail,!copied)
+}
+function localSheet(print=false){
+ if(!ensureDraft())return;
+ const {heading,lines}=sheetData(c,plan,current.kind);
+ if(print){
+  fillSheet(heading,lines);window.print();return;
+ }
+ const text=[(lang==='zh'?'望屿承学':'Wangyu Chengxue (望屿承学)')+'　/　'+heading,...lines,...(current.kind==='result'?[c.checked]:[])].join('\r\n\r\n');
+ const blob=new Blob(['\uFEFF'+text],{type:'text/plain;charset=utf-8'});
+ const url=URL.createObjectURL(blob), a=document.createElement('a');
+ a.download='望屿承学_'+heading+'.txt';a.href=url;dialog().append(a);a.click();a.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),30000);status(c.downloadNote)
+}
+function fillSheet(heading,lines){
+ const sheet=$('#sheet');sheet.replaceChildren();
+ const make=(tag,text)=>{const p=document.createElement(tag);p.textContent=text;sheet.appendChild(p)};
+ make('div','望屿承学  /  WANGYU CHENGXUE');make('h1',heading);
+ lines.forEach(l=>make(/^\d\d   /.test(l)?'h3':'p',l));
+ if(current.kind==='result')make('small',c.checked);
+}
+function setBound(input){
+ let key=input.dataset.bind, v=Number(input.value);
+ if(key==='bg'){
+   let arr=plan.bg.filter(i=>i!==v);
+   if(input.checked){
+    if(v===7)arr=[];
+    else arr=arr.filter(i=>i!==7);
+    arr.push(v)
+   }
+   plan.bg=arr.sort((a,b)=>a-b);
+   $$('[data-bind=bg]').forEach(node=>node.checked=plan.bg.includes(Number(node.value)));
+ }else if(key==='local')plan.local=input.checked;
+ else if(['major','stage','focus','role','topic'].includes(key)){
+   plan[key]=v;if(key==='topic')plan.userTopic=true
+ }
+ const field=input.closest('fieldset');if(field)field.removeAttribute('aria-invalid');
+ status('');
+}
+function nextStep(){
+ const k=current.index;
+ let missing='';
+ if(k===0)missing=!plan.bg.length?'bg':plan.stage===null?'stage':'';
+ if(k===1&&plan.focus===null)missing='focus';
+ if(k===2&&plan.major===null)missing='major';
+ if(missing){
+   const title={bg:c.askBg,stage:c.stageLabel,major:c.questions[2],focus:c.questions[1]}[missing];
+   status(title+' · '+c.invalid,true);
+   const field=$('[data-bind="'+missing+'"]');field.closest('fieldset').setAttribute('aria-invalid','true');field.focus({preventScroll:true});
+   field.closest('fieldset').scrollIntoView({block:'nearest',behavior:'instant'});
+   return
+ }
+ if(k<2)pop('plan',k+1);else pop('result')
+}
+function doAction(act,btn){
+ const n=Number(btn.dataset.n||0);
+ switch(act){
+  case 'prev':changeSlide(-1);break;
+  case 'next':changeSlide(1);break;
+  case 'change':applyLanguage(btn.dataset.lang);break;
+  case 'profile':case 'privacy':case 'schedule':case 'example':case 'article':pop(act,n);break;
+  case 'close':closePop();break;
+  case 'allow':case 'keep':answerGuard(act==='allow');break;
+  case 'plan':plan=defaultPlan();savedDraft=null;pop('plan',0);break;
+  case 'editplan':pop('plan',0);break;
+  case 'reset':protect(()=>{
+    const resetKind=current.kind==='result'?'plan':'ask';
+    plan=defaultPlan();savedDraft=null;pop(resetKind)
+  });break;
+  case 'prevstep':pop('plan',Math.max(0,current.index-1));break;
+  case 'nextstep':nextStep();break;
+  case 'ask':
+    if(btn.dataset.plan==='1'&&current.kind==='result'){
+      plan.fromPlan=true;if(!plan.userTopic)plan.topic=plan.local?3:(plan.focus===0?1:plan.focus===1?2:0)
+    }else{
+      plan=defaultPlan();savedDraft=null;plan.topic=Number(btn.dataset.topic||0);
+    }
+    pop('ask',0,!!savedDraft);break;
+  case 'editask':pop('ask',0,!!savedDraft);break;
+  case 'resume':
+    if(savedDraft){plan=cloneChoices(savedDraft.choices);pop('draft',0,savedDraft.value)}
+    break;
+  case 'draft':
+    if(!plan.bg.length){status(c.invalid,true);$('[data-bind=bg]').focus();break}
+    draftMessage();break;
+  case 'copy':copyDraft();break;
+  case 'print':case 'download':localSheet(act==='print');break;
+  case 'email':if(ensureDraft()&&settings.email)location.href='mailto:'+settings.email+'?subject='+encodeURIComponent((lang==='zh'?'望屿承学':'Wangyu Chengxue')+' · '+c.talk)+'&body='+encodeURIComponent($('#draft').value);break;
+  case 'whatsapp':if(ensureDraft()&&settings.whatsapp)window.open('https://wa.me/'+settings.whatsapp+'?text='+encodeURIComponent($('#draft').value),'_blank','noopener,noreferrer');break;
+ }
+}
+function onBackdrop(event){
+ const d=dialog();if(event.target!==d)return false;
+ const r=d.getBoundingClientRect();
+ return event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom
+}
+root.addEventListener('pointerdown',e=>{backdropStart=onBackdrop(e)});
+root.addEventListener('pointercancel',()=>{backdropStart=false});
+root.addEventListener('click',event=>{
+ const backdropClick=backdropStart&&onBackdrop(event);backdropStart=false;
+ const target=event.target;
+ if(!(target instanceof Element))return;
+ const button=target.closest('[data-act]'),act=button?.dataset.act;
+ if(act==='menu'||act==='language'){
+  const willOpen=button.getAttribute('aria-expanded')!=='true';
+  closeMenus();setOpen(act,willOpen);return
+ }
+ const anchor=target.closest('a[href^="#"]');
+ const menuToggle=target.closest('#mobile-menu');
+ if(menuToggle&&button)$('.nav-mobile-btn').focus({preventScroll:true});
+ if(!target.closest('.lang-control'))setOpen('language',false);
+ if(!target.closest('#mobile-menu')||button||anchor)setOpen('menu',false);
+ if(anchor&&!event.ctrlKey&&!event.metaKey&&!event.altKey&&!event.shiftKey){
+  const id=anchor.getAttribute('href').slice(1);
+  if(!document.getElementById(id))return;
+  event.preventDefault();if(dialog().open)closePop();
+  const next='#'+id;
+  if(location.hash!==next)try{history.pushState(null,'',next)}catch{location.hash=next}
+  visit(id);return
+ }
+ if(act){doAction(act,button);return}
+ if(backdropClick)closePop()
+});
+root.addEventListener('change',e=>{if(e.target.matches('[data-bind]'))setBound(e.target)});
+root.addEventListener('input',e=>{if(e.target.id==='draft'){if(savedDraft)savedDraft.value=e.target.value;status('')}});
+root.addEventListener('cancel',e=>{
+ if(e.target===dialog()&&e.cancelable){e.preventDefault();closePop()}
+},true);
+// A system close can bypass the cancellable request. Retain hand edits until a choice is made.
+root.addEventListener('close',e=>{
+ const d=dialog();
+ if(e.target!==d||d.open||!current.kind)return;
+ if(savedDraft&&savedDraft.value!==savedDraft.original){
+   d.showModal();
+   if(pending){$('#guard-title').focus({preventScroll:true});return}
+ }
+ closePop()
+},true);
+root.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&dialog().open&&!e.isComposing){
+  e.preventDefault();if(!e.repeat)closePop();return
+ }
+ if(e.key==='Escape'&&!dialog().open){
+  for(const act of ['menu','language']){
+   const btn=$('[data-act="'+act+'"]');
+   if(btn.getAttribute('aria-expanded')==='true'){setOpen(act,false);btn.focus();return}
+  }
+ }
+ if(e.target.closest('.turn-page')&&['ArrowLeft','ArrowRight'].includes(e.key)){
+  e.preventDefault();changeSlide(e.key==='ArrowRight'?1:-1)
+ }
+ if(e.target.closest('.lang-control')&&['ArrowUp','ArrowDown'].includes(e.key)){
+  e.preventDefault();setOpen('language',true);
+  const options=$$('#languages button'),j=options.indexOf(document.activeElement),dir=e.key==='ArrowUp'?-1:1;
+  options[(j<0?(dir===1?0:options.length-1):(j+dir+options.length)%options.length)].focus()
+ }
+});
+root.addEventListener('focusin',e=>{
+ if(!e.target.closest('.lang-control'))setOpen('language',false);
+ if(!e.target.closest('#mobile-menu,.nav-mobile-btn'))setOpen('menu',false);
+});
+root.addEventListener('touchstart',e=>{
+ startTouch=e.target.closest('#cover')&&!e.target.closest('a,button')&&e.touches.length===1?
+   [e.touches[0].clientX,e.touches[0].clientY]:null;
+},{passive:true});
+root.addEventListener('touchcancel',()=>{startTouch=null},{passive:true});
+root.addEventListener('touchend',e=>{
+ if(!startTouch||e.touches.length)return;
+ const x=e.changedTouches[0].clientX-startTouch[0],y=e.changedTouches[0].clientY-startTouch[1];
+ if(Math.abs(x)>58&&Math.abs(x)>2*Math.abs(y))changeSlide(x<0?1:-1);
+ startTouch=null
+},{passive:true});
+window.addEventListener('scroll',scheduleNav,{passive:true});
+window.addEventListener('resize',()=>{scheduleNav();if(innerWidth>1000)setOpen('menu',false)},{passive:true});
+window.addEventListener('hashchange',()=>{
+ const id=location.hash.slice(1)||'home';
+ if(!dialog().open){visit(id,true);return}
+ deferAnchor=id;
+ if(!pending)closePop();
+ if(dialog().open)window.scrollTo({top:behindDialog,behavior:'instant'})
+});
+window.addEventListener('beforeprint',()=>{
+ if(dialog().open&&!pending&&['result','draft'].includes(current.kind)){
+  const {heading,lines}=sheetData(c,plan,current.kind);fillSheet(heading,lines);
+  document.body.classList.add('printing')
+ }else document.body.classList.remove('printing')
+});
+window.addEventListener('afterprint',()=>{document.body.classList.remove('printing');$('#sheet').replaceChildren()});
+if(location.hash)document.fonts.ready.then(()=>visit(location.hash.slice(1),true));
+activeNav();
+
+})();
